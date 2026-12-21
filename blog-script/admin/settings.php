@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         case 'appearance':
             $theme = (string) ($_POST['theme'] ?? 'paper');
-            if (!in_array($theme, ['paper', 'midnight', 'sepia', 'forest'], true)) {
+            if (!in_array($theme, ['paper', 'midnight', 'sepia', 'forest', 'facebook', 'twitter'], true)) {
                 $theme = 'paper';
             }
             $stmt = $conn->prepare('UPDATE settings SET theme = ? WHERE id = 1');
@@ -158,6 +158,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'midnight' => ['Midnight', 'Card grid, dark', '#0f1113', '#f1efe9'],
                     'sepia' => ['Sepia', 'Social feed, warm', '#f0e7d3', '#3b2f22'],
                     'forest' => ['Forest', 'Magazine, green', '#eef2ea', '#1d2a20'],
+                    'facebook' => ['Facebook', 'Feed, blue', '#f0f2f5', '#050505'],
+                    'twitter' => ['X / Twitter', 'Minimal, hairline', '#ffffff', '#0f1419'],
                 ];
                 ?>
                 <p class="text-muted">Each theme includes its colors, layout and page styles (home, post, comments, header, footer). The admin panel keeps its own style.</p>
