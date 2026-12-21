@@ -58,7 +58,7 @@ render_header();
             <?php if ($cover !== ''): ?>
                 <img class="cover" src="<?php echo e($cover); ?>" alt="">
             <?php endif; ?>
-            <div class="body"><?php echo nl2br(e((string) $post['content'])); ?></div>
+            <div class="body"><?php echo render_content((string) $post['content']); ?></div>
         </article>
 
         <section class="comments">

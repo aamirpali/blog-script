@@ -7,6 +7,7 @@ declare(strict_types=1);
  * migrated pages and the legacy admin keep working.
  */
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/content.php';
 
 function db(): mysqli
 {

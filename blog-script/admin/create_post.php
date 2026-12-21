@@ -48,7 +48,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'A featured image is required.';
         }
 
+        $inlineImage = '';
+        if (!empty($_FILES['inline_image']['name'])) {
+            $storedInline = store_image($_FILES['inline_image'], __DIR__ . '/../media');
+            if ($storedInline === null) {
+                $error = 'Inline image rejected: only JPG, PNG, WebP or GIF up to 5 MB.';
+            } else {
+                $inlineImage = 'media/' . $storedInline;
+            }
+        }
+
         if ($error === '') {
+            if ($inlineImage !== '') {
+                $content .= "\n\n![image](" . $inlineImage . ")";
+            }
             $stmt = $conn->prepare(
                 'INSERT INTO posts (title, content, featured_image, slug, author_id, category) VALUES (?, ?, ?, ?, ?, ?)'
             );
@@ -92,6 +105,11 @@ $usersList = getUsersList($conn);
         <div class="mb-3">
             <label for="content">Content:</label>
             <textarea name="content" id="content" rows="4" class="form-control" required></textarea>
+        </div>
+        <div class="mb-3">
+            <label for="inline_image">Add image inside post (optional):</label>
+            <input type="file" name="inline_image" id="inline_image" class="form-control-file" accept="image/*">
+            <div class="form-text">Saved to media/ and inserted into the post.</div>
         </div>
         <div class="mb-3">
             <label for="category">Category:</label>

@@ -32,6 +32,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    if (!empty($_FILES['inline_image']['name'])) {
+        $storedInline = store_image($_FILES['inline_image'], __DIR__ . '/../media');
+        if ($storedInline !== null) {
+            $content .= "\n\n![image](media/" . $storedInline . ")";
+        } else {
+            $message = 'Inline image rejected: only JPG, PNG, WebP or GIF up to 5 MB.';
+        }
+    }
+
     $stmt = $conn->prepare('UPDATE posts SET title = ?, content = ?, featured_image = ?, category = ? WHERE id = ?');
     $category = trim((string) ($_POST['category'] ?? 'General'));
     if ($category === '') {
@@ -74,6 +83,12 @@ if (!$row) {
         <div class="mb-3">
             <label for="content">Content:</label>
             <textarea name="content" id="content" class="form-control" rows="10"><?php echo e($row['content']); ?></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="inline_image">Add image inside post (optional):</label>
+            <input type="file" name="inline_image" id="inline_image" class="form-control-file" accept="image/*">
+            <div class="form-text">Saved to media/ and appended to the post content.</div>
         </div>
 
         <div class="mb-3">
