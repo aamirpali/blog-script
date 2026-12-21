@@ -3,7 +3,7 @@ User can read and comment on posts and admin can view registered user list and p
 Admin can change website title,description,keywords from settings and change logo and favicon from design.
 More feature coming soon.
 
-Tested ok on PHP 7.4
+Tested ok on PHP 8.3
 
 upload zip file to server
 
