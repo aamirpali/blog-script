@@ -1,43 +1,6 @@
 <?php
-require_once 'header.php';
+require_once 'layout.php';
 require_once __DIR__ . '/rate_limit.php';
-
-function verifyRecaptcha($secretKey, $response)
-{
-    if ($secretKey === '' || $response === '') {
-        return false;
-    }
-    $url = 'https://www.google.com/recaptcha/api/siteverify';
-    $data = [
-        'secret' => $secretKey,
-        'response' => $response,
-    ];
-    $options = [
-        'http' => [
-            'header' => 'Content-type: application/x-www-form-urlencoded',
-            'method' => 'POST',
-            'content' => http_build_query($data),
-            'timeout' => 10,
-        ],
-    ];
-    $context = stream_context_create($options);
-    $result = @file_get_contents($url, false, $context);
-    if ($result === false) {
-        return false;
-    }
-    return !empty(json_decode($result)->success);
-}
-
-$recaptchaEnabled = 0;
-$recaptchaSiteKey = '';
-$recaptchaSecretKey = '';
-
-$settingsResult = $conn->query('SELECT recaptcha, recaptcha_site_key, recaptcha_secret_key FROM settings LIMIT 1');
-if ($settingsResult && ($settings = $settingsResult->fetch_assoc())) {
-    $recaptchaEnabled = (int) $settings['recaptcha'];
-    $recaptchaSiteKey = (string) $settings['recaptcha_site_key'];
-    $recaptchaSecretKey = (string) $settings['recaptcha_secret_key'];
-}
 
 $notice = '';
 $isError = false;
@@ -50,55 +13,83 @@ if (isset($_POST['submit'])) {
     $email = trim((string) ($_POST['email'] ?? ''));
     $message = trim((string) ($_POST['message'] ?? ''));
 
+    $settings = site_settings();
+    $recaptchaEnabled = (int) ($settings['recaptcha'] ?? 0) === 1;
+
     if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $message === '') {
         $notice = 'Please fill in a name, a valid email and a message.';
         $isError = true;
-    } elseif ($recaptchaEnabled === 1 && !verifyRecaptcha($recaptchaSecretKey, (string) ($_POST['g-recaptcha-response'] ?? ''))) {
+    } elseif ($recaptchaEnabled && !verify_recaptcha(
+        (string) ($settings['recaptcha_secret_key'] ?? ''),
+        (string) ($_POST['g-recaptcha-response'] ?? '')
+    )) {
         $notice = 'reCAPTCHA verification failed. Please try again.';
         $isError = true;
     } else {
-        $stmt = $conn->prepare('INSERT INTO feedback (name, email, message) VALUES (?, ?, ?)');
-        $stmt->bind_param('sss', $name, $email, $message);
-        if ($stmt->execute()) {
-            $notice = 'Feedback submitted successfully!';
-        } else {
-            $notice = 'Error submitting feedback.';
-            $isError = true;
-        }
-        $stmt->close();
+        db_exec('INSERT INTO feedback (name, email, message) VALUES (?, ?, ?)', [$name, $email, $message], 'sss');
+        $notice = 'Thanks! Your message has been received.';
     }
 }
+
+function verify_recaptcha(string $secret, string $response): bool
+{
+    if ($secret === '' || $response === '') {
+        return false;
+    }
+    $options = [
+        'http' => [
+            'header' => 'Content-type: application/x-www-form-urlencoded',
+            'method' => 'POST',
+            'content' => http_build_query(['secret' => $secret, 'response' => $response]),
+            'timeout' => 10,
+        ],
+    ];
+    $result = @file_get_contents(
+        'https://www.google.com/recaptcha/api/siteverify',
+        false,
+        stream_context_create($options)
+    );
+    return $result !== false && !empty(json_decode($result)->success);
+}
+
+$recaptchaEnabled = (int) (site_settings()['recaptcha'] ?? 0) === 1;
+$recaptchaSiteKey = (string) (site_settings()['recaptcha_site_key'] ?? '');
+
+render_head('Contact');
+render_header();
 ?>
+<main>
+    <div class="wrap">
+        <div class="form-card">
+            <h1 style="font-size:32px">Contact</h1>
+            <p class="form-foot" style="margin:0 0 18px">Questions, ideas or a problem with the site? Send a message.</p>
 
-<div class="container mt-5">
-    <h2>Contact US</h2>
+            <?php if ($notice !== ''): ?>
+                <div class="notice <?php echo $isError ? 'err' : 'ok'; ?>"><?php echo e($notice); ?></div>
+            <?php endif; ?>
 
-    <?php if ($notice !== ''): ?>
-        <div class="alert <?php echo $isError ? 'alert-danger' : 'alert-success'; ?>">
-            <?php echo e($notice); ?>
+            <form method="post">
+                <?php echo csrf_field(); ?>
+                <div class="field">
+                    <label for="name">Name</label>
+                    <input id="name" name="name" required>
+                </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="field">
+                    <label for="message">Message</label>
+                    <textarea id="message" name="message" required></textarea>
+                </div>
+                <?php if ($recaptchaEnabled): ?>
+                    <div class="field">
+                        <div class="g-recaptcha" data-sitekey="<?php echo e($recaptchaSiteKey); ?>"></div>
+                    </div>
+                <?php endif; ?>
+                <button class="btn btn-wide" type="submit" name="submit">Send message</button>
+            </form>
         </div>
-    <?php endif; ?>
-
-    <form method="POST" action="">
-        <?php echo csrf_field(); ?>
-        <div class="mb-3">
-            <label for="name">Name:</label>
-            <input type="text" class="form-control" id="name" name="name" required>
-        </div>
-        <div class="mb-3">
-            <label for="email">Email:</label>
-            <input type="email" class="form-control" id="email" name="email" required>
-        </div>
-        <div class="mb-3">
-            <label for="message">Message:</label>
-            <textarea class="form-control" id="message" name="message" required></textarea>
-        </div>
-        <?php if ($recaptchaEnabled === 1): ?>
-            <div class="g-recaptcha" data-sitekey="<?php echo e($recaptchaSiteKey); ?>"></div>
-        <?php endif; ?>
-        <button type="submit" name="submit" class="btn btn-primary">Submit</button>
-    </form>
-</div>
-
-</body>
-</html>
+    </div>
+</main>
+<?php render_footer(); ?>

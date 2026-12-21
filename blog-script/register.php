@@ -1,5 +1,5 @@
 <?php
-require_once 'header.php';
+require_once 'layout.php';
 require_once __DIR__ . '/rate_limit.php';
 
 $registrationError = '';
@@ -16,115 +16,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($username === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8) {
         $registrationError = 'Enter a username, a valid email and a password of at least 8 characters.';
+    } elseif (db_one('SELECT id FROM users WHERE username = ? OR email = ? LIMIT 1', [$username, $email], 'ss')) {
+        $registrationError = 'Username or email already exists.';
     } else {
-        // Check if the username or email already exists
-        $stmt = $conn->prepare('SELECT id FROM users WHERE username = ? OR email = ? LIMIT 1');
-        $stmt->bind_param('ss', $username, $email);
-        $stmt->execute();
-        $exists = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-
-        if ($exists) {
-            $registrationError = 'Username or email already exists.';
-        } else {
-            // reCAPTCHA, only when enabled in settings
-            $settingsRow = $conn->query(
-                'SELECT recaptcha, recaptcha_site_key, recaptcha_secret_key FROM settings WHERE id = 1'
-            )->fetch_assoc();
-
-            if (($settingsRow['recaptcha'] ?? 0) == 1) {
-                $showRecaptcha = true;
-                $recaptchaSiteKey = (string) ($settingsRow['recaptcha_site_key'] ?? '');
-                $response = (string) ($_POST['g-recaptcha-response'] ?? '');
-                if (!verifyRecaptcha((string) ($settingsRow['recaptcha_secret_key'] ?? ''), $response)) {
-                    $registrationError = 'reCAPTCHA verification failed. Please try again.';
-                }
+        $settings = site_settings();
+        if ((int) ($settings['recaptcha'] ?? 0) === 1) {
+            $showRecaptcha = true;
+            $recaptchaSiteKey = (string) ($settings['recaptcha_site_key'] ?? '');
+            $response = (string) ($_POST['g-recaptcha-response'] ?? '');
+            $secret = (string) ($settings['recaptcha_secret_key'] ?? '');
+            if ($secret === '' || $response === '' || !verify_recaptcha($secret, $response)) {
+                $registrationError = 'reCAPTCHA verification failed. Please try again.';
             }
+        }
 
-            if ($registrationError === '') {
-                $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-                $stmt = $conn->prepare('INSERT INTO users (username, email, password) VALUES (?, ?, ?)');
-                $stmt->bind_param('sss', $username, $email, $hashedPassword);
+        if ($registrationError === '') {
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            db_exec('INSERT INTO users (username, email, password) VALUES (?, ?, ?)', [$username, $email, $hash], 'sss');
+            $id = (int) db()->insert_id;
 
-                if ($stmt->execute()) {
-                    $newId = (int) $stmt->insert_id;
-                    $stmt->close();
-                    regenerate_session();
-                    $_SESSION['user_id'] = $newId;
-                    $_SESSION['username'] = $username;
-                    redirect('dashboard.php');
-                }
-                $stmt->close();
-                $registrationError = 'Registration failed. Please try again.';
-            }
+            regenerate_session();
+            $_SESSION['user_id'] = $id;
+            $_SESSION['username'] = $username;
+            redirect('dashboard.php');
         }
     }
 }
 
-function verifyRecaptcha($secretKey, $response)
+function verify_recaptcha(string $secret, string $response): bool
 {
-    if ($secretKey === '' || $response === '') {
-        return false;
-    }
-
-    $url = 'https://www.google.com/recaptcha/api/siteverify';
-    $data = [
-        'secret' => $secretKey,
-        'response' => $response,
-    ];
     $options = [
         'http' => [
             'header' => 'Content-type: application/x-www-form-urlencoded',
             'method' => 'POST',
-            'content' => http_build_query($data),
+            'content' => http_build_query(['secret' => $secret, 'response' => $response]),
             'timeout' => 10,
         ],
     ];
-    $context = stream_context_create($options);
-    $result = @file_get_contents($url, false, $context);
+    $result = @file_get_contents(
+        'https://www.google.com/recaptcha/api/siteverify',
+        false,
+        stream_context_create($options)
+    );
     if ($result === false) {
         return false;
     }
-    $responseData = json_decode($result);
-    return !empty($responseData->success);
+    return !empty(json_decode($result)->success);
 }
-?>
 
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="register-container">
-                <h1 class="form-heading">Register</h1>
-                <?php if ($registrationError !== ''): ?>
-                    <p class="error-message"><?php echo e($registrationError); ?></p>
+render_head('Register');
+render_header();
+?>
+<main>
+    <div class="wrap">
+        <div class="form-card">
+            <h1 style="font-size:32px">Create an account</h1>
+            <?php if ($registrationError !== ''): ?>
+                <div class="notice err"><?php echo e($registrationError); ?></div>
+            <?php endif; ?>
+            <form method="post">
+                <?php echo csrf_field(); ?>
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" autocomplete="username" required>
+                </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" autocomplete="email" required>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
+                    <div class="hint">At least 8 characters.</div>
+                </div>
+                <?php if ($showRecaptcha): ?>
+                    <div class="field">
+                        <div class="g-recaptcha" data-sitekey="<?php echo e($recaptchaSiteKey); ?>"></div>
+                    </div>
                 <?php endif; ?>
-                <form method="POST">
-                    <?php echo csrf_field(); ?>
-                    <div class="mb-3">
-                        <label for="username">Username:</label>
-                        <input type="text" name="username" id="username" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="email">Email:</label>
-                        <input type="email" name="email" id="email" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="password">Password (min 8 characters):</label>
-                        <input type="password" name="password" id="password" class="form-control" minlength="8" required>
-                    </div>
-                    <?php if ($showRecaptcha): ?>
-                        <div class="mb-3">
-                            <div class="g-recaptcha" data-sitekey="<?php echo e($recaptchaSiteKey); ?>"></div>
-                        </div>
-                    <?php endif; ?>
-                    <div class="mb-3">
-                        <input type="submit" value="Register" class="btn btn-primary w-100">
-                    </div>
-                </form>
-            </div>
+                <button class="btn btn-wide" type="submit">Register</button>
+            </form>
+            <p class="form-foot">Already have an account? <a href="login.php">Log in</a></p>
         </div>
     </div>
-</div>
-
-</body>
-</html>
+</main>
+<?php render_footer(); ?>

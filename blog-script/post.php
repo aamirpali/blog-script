@@ -1,82 +1,89 @@
 <?php
-require_once 'header.php';
+require_once 'layout.php';
 
-$row = null;
-if (isset($_GET['slug'])) {
-    $slug = (string) $_GET['slug'];
-    $stmt = $conn->prepare(
-        'SELECT p.*, u.username AS author FROM posts p
-         INNER JOIN users u ON p.author_id = u.id
-         WHERE p.slug = ? LIMIT 1'
-    );
-    $stmt->bind_param('s', $slug);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
-}
+$slug = (string) ($_GET['slug'] ?? '');
+$post = $slug === '' ? null : db_one(
+    'SELECT p.*, u.username AS author FROM posts p
+     INNER JOIN users u ON p.author_id = u.id
+     WHERE p.slug = ? LIMIT 1',
+    [$slug],
+    's'
+);
 
-if (!$row) {
-    echo '<div class="container mt-5"><p class="alert alert-danger">Post not found.</p></div>';
-    require_once 'footer.php';
+if (!$post) {
+    http_response_code(404);
+    render_head('Post not found');
+    render_header();
+    ?>
+    <main><div class="wrap">
+        <h1>Post not found</h1>
+        <p><a href="index.php">Back to the blog</a></p>
+    </div></main>
+    <?php
+    render_footer();
     exit;
 }
 
+$comments = db_all(
+    'SELECT * FROM comments WHERE post_id = ? ORDER BY created_at ASC',
+    [(int) $post['id']],
+    'i'
+);
+
 $username = $email = null;
 if (isset($_SESSION['user_id'])) {
-    $userId = (int) $_SESSION['user_id'];
-    $stmt = $conn->prepare('SELECT username, email FROM users WHERE id = ? LIMIT 1');
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $user = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $user = db_one('SELECT username, email FROM users WHERE id = ? LIMIT 1', [(int) $_SESSION['user_id']], 'i');
     if ($user) {
         $username = $user['username'];
         $email = $user['email'];
     }
 }
 
-// Post body
-echo '<div class="container mt-5">';
-echo '<h2>' . e($row['title']) . '</h2>';
-echo '<p>By ' . e($row['author']) . '</p>';
-echo '<p>on ' . e(date('F j, Y', strtotime($row['created_at']))) . '</p>';
-if (!empty($row['featured_image'])) {
-    echo '<div class="mb-4"><img src="../' . e($row['featured_image']) . '" class="img-fluid" alt="Featured Image"></div>';
-}
-echo '<div>' . nl2br(e($row['content'])) . '</div>';
-echo '</div>';
+$cover = asset_url($post['featured_image'] ?? '');
 
-// Comment form for logged-in users
-if ($username !== null && $email !== null) {
-    echo '<div class="container mt-5"><div class="row"><div class="col-md-8 mx-auto">';
-    echo '<h3>Leave a Comment</h3>';
-    echo "<form action='submit_comment.php' method='POST'>";
-    echo csrf_field();
-    echo "<input type='hidden' name='post_id' value='" . (int) $row['id'] . "'>";
-    echo "<input type='hidden' name='name' value='" . e($username) . "'>";
-    echo "<input type='hidden' name='email' value='" . e($email) . "'>";
-    echo "<div class='mb-3'><label>Comment:</label>";
-    echo "<textarea name='comment' class='form-control' required></textarea></div>";
-    echo "<button type='submit' class='btn btn-primary'>Submit</button>";
-    echo '</form></div></div></div>';
-}
+render_head((string) $post['title'], excerpt((string) $post['content'], 160));
+render_header();
+?>
+<main>
+    <div class="wrap">
+        <article class="article">
+            <p class="meta">
+                <?php echo e(date('F j, Y', strtotime((string) $post['created_at']))); ?>
+                · <?php echo e((string) $post['author']); ?>
+            </p>
+            <h1><?php echo e((string) $post['title']); ?></h1>
+            <?php if ($cover !== ''): ?>
+                <img class="cover" src="<?php echo e($cover); ?>" alt="">
+            <?php endif; ?>
+            <div class="body"><?php echo nl2br(e((string) $post['content'])); ?></div>
+        </article>
 
-// Comments
-$stmt = $conn->prepare('SELECT * FROM comments WHERE post_id = ? ORDER BY created_at ASC');
-$stmt->bind_param('i', $row['id']);
-$stmt->execute();
-$comments = $stmt->get_result();
-if ($comments && $comments->num_rows > 0) {
-    echo '<div class="container mt-5"><h3>Comments</h3>';
-    while ($comment = $comments->fetch_assoc()) {
-        echo '<div class="comment">';
-        echo "<p><a href='../user/" . e(rawurlencode($comment['name'])) . "'>" . e($comment['name']) . '</a>: '
-            . nl2br(e($comment['content'])) . '</p>';
-        echo '<p>On ' . e($comment['created_at']) . '</p>';
-        echo '</div>';
-    }
-    echo '</div>';
-}
-$stmt->close();
+        <section class="comments">
+            <h3>Comments (<?php echo count($comments); ?>)</h3>
 
-require_once 'footer.php';
+            <?php if ($username !== null && $email !== null): ?>
+                <form class="form-card" style="max-width:none;margin:0 0 28px" action="submit_comment.php" method="post">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="post_id" value="<?php echo (int) $post['id']; ?>">
+                    <input type="hidden" name="name" value="<?php echo e($username); ?>">
+                    <input type="hidden" name="email" value="<?php echo e($email); ?>">
+                    <div class="field">
+                        <label for="comment">Leave a comment</label>
+                        <textarea id="comment" name="comment" required></textarea>
+                    </div>
+                    <button class="btn" type="submit">Post comment</button>
+                </form>
+            <?php else: ?>
+                <p><a href="login.php">Log in</a> to join the discussion.</p>
+            <?php endif; ?>
+
+            <?php foreach ($comments as $comment): ?>
+                <div class="comment">
+                    <p class="meta"><?php echo e((string) $comment['name']); ?> · <?php echo e((string) $comment['created_at']); ?></p>
+                    <div><?php echo nl2br(e((string) $comment['content'])); ?></div>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    </div>
+</main>
+<?php render_footer(); ?>

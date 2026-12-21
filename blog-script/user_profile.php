@@ -1,89 +1,70 @@
 <?php
-require_once 'header.php';
+require_once 'layout.php';
 
 if (!isset($_SESSION['username'])) {
-    echo '<div class="container mt-5"><p class="alert alert-warning">You are not logged in.</p></div>';
-    require_once 'footer.php';
+    render_head('Profile');
+    render_header();
+    ?>
+    <main><div class="wrap"><div class="notice">Please log in to view profiles.</div></div></main>
+    <?php
+    render_footer();
     exit;
 }
 
 $loggedInUsername = (string) $_SESSION['username'];
-$requested = isset($_GET['username']) ? (string) $_GET['username'] : '';
+$requested = (string) ($_GET['username'] ?? ($loggedInUsername));
+$user = $requested === '' ? null : db_one('SELECT * FROM users WHERE username = ? LIMIT 1', [$requested]);
 
-if ($requested === '') {
-    echo '<div class="container mt-5"><p class="alert alert-danger">Invalid request.</p></div>';
-    require_once 'footer.php';
+if (!$user) {
+    http_response_code(404);
+    render_head('User not found');
+    render_header();
+    echo '<main><div class="wrap"><h1>User not found</h1></div></main>';
+    render_footer();
     exit;
 }
 
-$stmt = $conn->prepare('SELECT * FROM users WHERE username = ? LIMIT 1');
-$stmt->bind_param('s', $requested);
-$stmt->execute();
-$userData = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$posts = db_all(
+    'SELECT p.*, u.username AS author FROM posts p
+     INNER JOIN users u ON p.author_id = u.id
+     WHERE p.author_id = ? ORDER BY p.created_at DESC',
+    [(int) $user['id']],
+    'i'
+);
 
-if (!$userData) {
-    echo '<div class="container mt-5"><p class="alert alert-danger">User not found.</p></div>';
-    require_once 'footer.php';
-    exit;
-}
+$avatar = $user['profile_picture']
+    ? '../uploads/' . ltrim((string) $user['profile_picture'], '/')
+    : '../uploads/default_avatar.png';
+
+render_head((string) $user['username'], 'Posts by ' . $user['username']);
+render_header();
 ?>
-
-<div class="container mt-5 profile-container">
-    <div class="row">
-        <div class="col-lg-12">
-            <img src="../c/<?php echo e($userData['cover_picture']); ?>" alt="Cover Picture" class="img-fluid cover-image">
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="profile-picture-container">
-                <img src="../i/<?php echo e($userData['profile_picture']); ?>" class="img-fluid profile-picture" alt="Profile Picture">
-            </div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="profile-details">
-                <h2 class="mt-3"><?php echo e($userData['username']); ?></h2>
-                <p class="text-muted"><?php echo e($userData['location']); ?></p>
-                <p><strong>Gender:</strong> <?php echo e($userData['gender']); ?></p>
-                <p><strong>Age:</strong> <?php echo e($userData['age']); ?></p>
-                <p><strong>Bio:</strong> <?php echo e($userData['bio']); ?></p>
-                <?php if ($loggedInUsername === $userData['username']): ?>
-                    <a href="../edit_profile" class="btn btn-primary btn-edit-profile">Edit Profile</a>
+<main>
+    <div class="wrap">
+        <div class="profile-head">
+            <img class="avatar" src="<?php echo e($avatar); ?>" alt="">
+            <div>
+                <h1><?php echo e((string) $user['username']); ?></h1>
+                <p class="meta">
+                    <?php echo e((string) $user['location']); ?>
+                    <?php if (!empty($user['age'])): ?> · <?php echo e((string) $user['age']); ?> years<?php endif; ?>
+                    <?php if (!empty($user['gender'])): ?> · <?php echo e((string) $user['gender']); ?><?php endif; ?>
+                </p>
+                <?php if (!empty($user['bio'])): ?>
+                    <p><?php echo e((string) $user['bio']); ?></p>
+                <?php endif; ?>
+                <?php if ($loggedInUsername === $user['username']): ?>
+                    <a class="btn btn-outline" href="edit_profile.php">Edit profile</a>
                 <?php endif; ?>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <?php
-            $authorId = (int) $userData['id'];
-            $stmt = $conn->prepare('SELECT * FROM posts WHERE author_id = ? ORDER BY created_at DESC');
-            $stmt->bind_param('i', $authorId);
-            $stmt->execute();
-            $postsResult = $stmt->get_result();
-
-            if ($postsResult && $postsResult->num_rows > 0) {
-                echo '<h3>User Posts</h3>';
-                while ($postRow = $postsResult->fetch_assoc()) {
-                    echo '<div class="card mb-4"><div class="card-body">';
-                    echo '<h5 class="card-title">' . e($postRow['title']) . '</h5>';
-                    echo '<img class="card-img-top post-featured-image" src="../' . e($postRow['featured_image'])
-                        . '" alt="' . e($postRow['title']) . '">';
-                    echo '</div></div>';
-                }
-            } else {
-                echo "<h3>This user hasn't posted anything yet.</h3>";
-            }
-            $stmt->close();
-            ?>
+        <div class="post-list">
+            <?php foreach ($posts as $post) { render_post_card($post); } ?>
+            <?php if (!$posts): ?>
+                <p class="empty">No posts from this user yet.</p>
+            <?php endif; ?>
         </div>
     </div>
-</div>
-
-<?php require_once 'footer.php'; ?>
+</main>
+<?php render_footer(); ?>
