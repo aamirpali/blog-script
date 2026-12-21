@@ -1,19 +1,17 @@
 <?php
-require_once '../config.php';
+require_once __DIR__ . '/../security.php';
+require_admin();
 
-if (isset($_GET['id'])) {
-    $id = $_GET['id'];
+$id = (int) ($_GET['id'] ?? 0);
+$token = (string) ($_GET['csrf'] ?? '');
 
-    // Delete user by ID from the database
-    $sqlDelete = "DELETE FROM users WHERE id = $id";
-    $conn->query($sqlDelete);
-
-    // Redirect back to users-list.php after deletion
-    header('Location: users-list.php');
-    exit();
-} else {
-    // ID not provided, redirect to users-list.php
-    header('Location: users-list.php');
-    exit();
+if ($id > 0 && hash_equals(csrf_token(), $token)) {
+    $stmt = $conn->prepare('DELETE FROM users WHERE id = ?');
+    if ($stmt) {
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $stmt->close();
+    }
 }
-?>
+
+redirect('users-list.php');

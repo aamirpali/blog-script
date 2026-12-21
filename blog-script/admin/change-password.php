@@ -1,35 +1,36 @@
 <?php
 require_once 'include/header.php';
-require_once '../config.php';
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
-// Check if the user is not logged in, redirect to index.php
-
-if (!isset($_SESSION['user_id'])) {
-    header('Location: index.php');
-    exit();
-}
+$message = '';
+$error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $newPassword = $_POST['new_password'];
-    $confirmPassword = $_POST['confirm_password'];
+    verify_csrf();
+
+    $oldPassword = (string) ($_POST['old_password'] ?? '');
+    $newPassword = (string) ($_POST['new_password'] ?? '');
+    $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
+    $adminUsername = (string) ($_SESSION['admin_username'] ?? '');
 
     if ($newPassword !== $confirmPassword) {
         $error = 'New password and confirm password do not match.';
+    } elseif (strlen($newPassword) < 8) {
+        $error = 'New password must be at least 8 characters.';
     } else {
-        // Hash the new password
-        $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+        $stmt = $conn->prepare('SELECT password FROM admin WHERE username = ? LIMIT 1');
+        $stmt->bind_param('s', $adminUsername);
+        $stmt->execute();
+        $admin = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
 
-        // Update the password in the database
-        $adminUsername = $_SESSION['admin_username'];
-        $updateQuery = "UPDATE admin SET password = '$hashedPassword' WHERE username = '$adminUsername'";
-        $updateResult = mysqli_query($conn, $updateQuery);
-
-        if ($updateResult) {
-            $message = 'Password changed successfully.';
+        if (!$admin || !password_verify($oldPassword, $admin['password'])) {
+            $error = 'Old password is incorrect.';
         } else {
-            $error = 'Error changing the password: ' . mysqli_error($conn);
+            $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+            $stmt = $conn->prepare('UPDATE admin SET password = ? WHERE username = ?');
+            $stmt->bind_param('ss', $hashedPassword, $adminUsername);
+            $message = $stmt->execute() ? 'Password changed successfully.' : 'Error changing the password.';
+            $stmt->close();
         }
     }
 }
@@ -37,13 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="container mt-5">
     <h2>Change Password</h2>
-    <?php if (isset($message)) { ?>
-        <div class="alert alert-success"><?= $message ?></div>
-    <?php } ?>
-    <?php if (isset($error)) { ?>
-        <div class="alert alert-danger"><?= $error ?></div>
-    <?php } ?>
+    <?php if ($message !== ''): ?>
+        <div class="alert alert-success"><?php echo e($message); ?></div>
+    <?php endif; ?>
+    <?php if ($error !== ''): ?>
+        <div class="alert alert-danger"><?php echo e($error); ?></div>
+    <?php endif; ?>
     <form method="post">
+        <?php echo csrf_field(); ?>
         <div class="form-group">
             <label for="old_password">Old Password</label>
             <input type="password" class="form-control" id="old_password" name="old_password" required>
@@ -60,5 +62,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </form>
 </div>
 
-</body>
-</html>
+<?php require_once 'include/footer.php'; ?>

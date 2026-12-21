@@ -1,94 +1,65 @@
 <?php
-session_start(); // Start a PHP session
-require_once('../config.php'); // Include your database configuration
-require_once('include/header.php'); // Include your header
+require_once __DIR__ . '/../security.php';
 
-// Check if the user is already logged in, redirect to dashboard.php
-if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php");
-    exit();
+if (is_admin()) {
+    redirect('dashboard.php');
 }
+
+$loginError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
+    verify_csrf();
 
-    $connection = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
+    $username = trim((string) ($_POST['username'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
 
-    if (!$connection) {
-        die("Database connection failed: " . mysqli_connect_error());
-    }
-
-    $query = "SELECT * FROM admin WHERE username = ?";
-    $stmt = mysqli_prepare($connection, $query);
-
+    $stmt = $conn->prepare('SELECT id, username, password FROM admin WHERE username = ? LIMIT 1');
     if ($stmt) {
-        mysqli_stmt_bind_param($stmt, "s", $username);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
+        $stmt->bind_param('s', $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $admin = $result->fetch_assoc();
+        $stmt->close();
 
-        if ($result && mysqli_num_rows($result) === 1) {
-            $user = mysqli_fetch_assoc($result);
-            $hashedPassword = $user['password'];
-
-            if (password_verify($password, $hashedPassword)) {
-                // Password is correct
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['username'] = $user['username'];
-
-                // Your update logic here if needed
-
-                header("Location: dashboard.php"); // Redirect to the dashboard or another protected page
-                exit();
-            } else {
-                $loginError = "Invalid username or password.";
-            }
-        } else {
-            $loginError = "Invalid username or password.";
+        if ($admin && password_verify($password, $admin['password'])) {
+            regenerate_session();
+            $_SESSION['admin_id'] = (int) $admin['id'];
+            $_SESSION['admin_username'] = $admin['username'];
+            // Never let a front-end user session double as an admin session.
+            unset($_SESSION['user_id'], $_SESSION['username']);
+            redirect('dashboard.php');
         }
-
-        mysqli_stmt_close($stmt);
-    } else {
-        die("Prepared statement failed: " . mysqli_error($connection));
     }
-
-    mysqli_close($connection);
+    $loginError = 'Invalid username or password.';
 }
+require_once 'include/header.php';
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Login</title>
-    <!-- Add your CSS and Bootstrap include here -->
-</head>
-<body>
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-md-6">
-                <div class="login-container">
-                    <h1 class="form-heading">Login</h1>
-                    <?php if (isset($loginError)) { ?>
-                        <p class="error-message"><?php echo $loginError; ?></p>
-                    <?php } ?>
-                    <form method="POST">
-                        <div class="form-group">
-                            <label for="username">Username:</label>
-                            <input type="text" name="username" id="username" class="form-control" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="password">Password:</label>
-                            <input type="password" name="password" id="password" class="form-control" required>
-                        </div>
-
-                        <div class="form-group">
-                            <input type="submit" value="Login" class="btn btn-primary btn-block">
-                        </div>
-                    </form>
-                </div>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="login-container">
+                <h1 class="form-heading">Admin Login</h1>
+                <?php if ($loginError !== ''): ?>
+                    <p class="error-message"><?php echo e($loginError); ?></p>
+                <?php endif; ?>
+                <form method="POST">
+                    <?php echo csrf_field(); ?>
+                    <div class="form-group">
+                        <label for="username">Username:</label>
+                        <input type="text" name="username" id="username" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password:</label>
+                        <input type="password" name="password" id="password" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="submit" value="Login" class="btn btn-primary btn-block">
+                    </div>
+                </form>
             </div>
         </div>
     </div>
-</body>
-</html>
+</div>
+
+<?php require_once 'include/footer.php'; ?>

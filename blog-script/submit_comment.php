@@ -1,34 +1,42 @@
 <?php
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    require_once 'config.php';
+require_once 'security.php';
 
-    $post_id = $_POST['post_id'];
-echo "Post ID: $post_id"; // Add this line for debugging$name = $_POST['name'];
-    $email = $_POST['email'];
-    $comment = $_POST['comment'];
-
-    // Prepare the SQL statement with placeholders
-   $sql = "INSERT INTO comments (post_id, name, email, content) VALUES (?, ?, ?, ?)";
-echo "SQL Query: $sql"; // Add this line for debugging
-    
-    // Create a prepared statement
-    $stmt = mysqli_prepare($conn, $sql);
-    
-    // Bind parameters to the placeholders
-    mysqli_stmt_bind_param($stmt, 'isss', $post_id, $name, $email, $comment);
-
-    // Execute the statement
-    if (mysqli_stmt_execute($stmt)) {
-        header("Location: post.php?slug={$post_slug}");
-        exit();
-    } else {
-        echo "Error: " . mysqli_error($conn);
-    }
-
-    // Close the statement
-    mysqli_stmt_close($stmt);
-} else {
-    echo "Invalid request!";
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    http_response_code(405);
+    exit('Invalid request!');
 }
 
-?>
+verify_csrf();
+
+$postId = (int) ($_POST['post_id'] ?? 0);
+$name = trim((string) ($_POST['name'] ?? ''));
+$email = trim((string) ($_POST['email'] ?? ''));
+$comment = trim((string) ($_POST['comment'] ?? ''));
+
+if ($postId <= 0 || $name === '' || $comment === '') {
+    http_response_code(400);
+    exit('Missing required fields.');
+}
+
+$stmt = $conn->prepare('SELECT slug FROM posts WHERE id = ? LIMIT 1');
+$stmt->bind_param('i', $postId);
+$stmt->execute();
+$post = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+if (!$post) {
+    http_response_code(404);
+    exit('Post not found.');
+}
+
+$stmt = $conn->prepare('INSERT INTO comments (post_id, name, email, content) VALUES (?, ?, ?, ?)');
+$stmt->bind_param('isss', $postId, $name, $email, $comment);
+
+if ($stmt->execute()) {
+    $stmt->close();
+    redirect('post.php?slug=' . rawurlencode($post['slug']));
+}
+
+$stmt->close();
+http_response_code(500);
+echo 'Error saving comment.';

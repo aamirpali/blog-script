@@ -1,199 +1,172 @@
 <?php
-require_once 'header.php'; // Include your header template
-require_once 'config.php'; // Include your database configuration
+require_once 'header.php';
 
-// Check if the user is logged in
-if (isset($_SESSION['user_id'])) {
-    $user_id = $_SESSION['user_id'];
-
-    // Retrieve the user's current information
-    $getUserQuery = "SELECT * FROM users WHERE id = $user_id";
-    $getUserResult = mysqli_query($conn, $getUserQuery);
-
-    if ($getUserResult && mysqli_num_rows($getUserResult) > 0) {
-        $userData = mysqli_fetch_assoc($getUserResult);
-        $currentUsername = $userData['username'];
-        $currentEmail = $userData['email'];
-        $currentAge = $userData['age']; // Assuming it's stored as a varchar
-        $currentGender = $userData['gender'];
-        $currentLocation = $userData['location'];
-        $currentBio = $userData['bio'];
-        $currentProfilePicture = $userData['profile_picture'];
-        $currentCoverPicture = $userData['cover_picture'];
-
-        // Handle form submission when the user clicks the "Save Changes" button
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // Retrieve and sanitize user inputs
-            $newUsername = mysqli_real_escape_string($conn, $_POST['username']);
-            $newEmail = mysqli_real_escape_string($conn, $_POST['email']);
-            $newAge = mysqli_real_escape_string($conn, $_POST['age']); // Updated to use age directly
-            $newGender = mysqli_real_escape_string($conn, $_POST['gender']);
-            $newLocation = mysqli_real_escape_string($conn, $_POST['location']);
-            $newBio = mysqli_real_escape_string($conn, $_POST['bio']);
-
-            // Initialize variables to store the new file names
-            $newProfilePictureFileName = $currentProfilePicture;
-            $newCoverPictureFileName = $currentCoverPicture;
-
-            // Handle profile picture upload
-            if (!empty($_FILES['profile_picture']['name'])) {
-                $profilePictureUploadDir = 'uploads/';
-                $profilePictureFileName = $_FILES['profile_picture']['name'];
-                $newProfilePictureFileName = generateFileName($profilePictureUploadDir, $profilePictureFileName);
-
-                if (move_uploaded_file($_FILES['profile_picture']['tmp_name'], $profilePictureUploadDir . $newProfilePictureFileName)) {
-                    // Profile picture uploaded successfully
-                } else {
-                    // Handle the profile picture upload error
-                    echo '<div class="container mt-5">';
-                    echo '<p class="alert alert-danger">Error uploading profile picture.</p>';
-                    echo '</div>';
-                }
-            }
-
-            // Handle cover picture upload
-            if (!empty($_FILES['cover_picture']['name'])) {
-                $coverPictureUploadDir = 'uploads/cover_pictures/';
-                $coverPictureFileName = $_FILES['cover_picture']['name'];
-                $newCoverPictureFileName = generateFileName($coverPictureUploadDir, $coverPictureFileName);
-
-                if (move_uploaded_file($_FILES['cover_picture']['tmp_name'], $coverPictureUploadDir . $newCoverPictureFileName)) {
-                    // Cover picture uploaded successfully
-                } else {
-                    // Handle the cover picture upload error
-                    echo '<div class="container mt-5">';
-                    echo '<p class="alert alert-danger">Error uploading cover picture.</p>';
-                    echo '</div>';
-                }
-            }
-
-            // Check if form details have changed
-            if (
-                $newUsername !== $currentUsername ||
-                $newEmail !== $currentEmail ||
-                $newAge !== $currentAge ||
-                $newGender !== $currentGender ||
-                $newLocation !== $currentLocation ||
-                $newBio !== $currentBio ||
-                $newProfilePictureFileName !== $currentProfilePicture ||
-                $newCoverPictureFileName !== $currentCoverPicture
-            ) {
-                // Update user information in the database
-                $updateQuery = "UPDATE users SET
-                    username = '$newUsername',
-                    email = '$newEmail',
-                    age = '$newAge',  -- Update age field
-                    gender = '$newGender',
-                    location = '$newLocation',
-                    bio = '$newBio',
-                    profile_picture = '$newProfilePictureFileName',  -- Update profile picture field
-                    cover_picture = '$newCoverPictureFileName'    -- Update cover picture field
-                    WHERE id = $user_id";
-                $updateResult = mysqli_query($conn, $updateQuery);
-
-                if ($updateResult) {
-                    // Successful update
-                    header('Location: ../user/' . $_SESSION['username']);
-                    exit();
-                } else {
-                    // Handle the update error
-                    echo '<div class="container mt-5">';
-                    echo '<p class="alert alert-danger">Error updating profile: ' . mysqli_error($conn) . '</p>';
-                    echo '</div>';
-                }
-            } else {
-                // No changes made, display a message
-                echo '<div class="container mt-5">';
-                echo '<p class="alert alert-info">No changes were made to your profile.</p>';
-                echo '</div>';
-            }
-        }
-
-        // Display the edit profile form with Twitter-like styling
-        echo '<div class="container mt-5">';
-        echo '<h2>Edit Profile</h2>';
-        echo '<div class="container mt-5">';
-        echo '</div>';
-        echo '<form method="POST" enctype="multipart/form-data">';
-        
-        // Profile Picture
-        echo '<div class="form-group">';
-        echo '<label for="profile_picture">Profile Picture:</label>';
-        echo '<div class="profile-picture-container">';
-      if (!empty($currentProfilePicture)) {
-    echo '<img src="../uploads/' . htmlspecialchars($currentProfilePicture) . '" alt="Profile Picture" width="200" height="200">';
-} else {
-    echo '<img src="../uploads/default_avatar.png" alt="Default Profile Picture" width="200" height="200">';
+if (!isset($_SESSION['user_id'])) {
+    echo '<div class="container mt-5"><p class="alert alert-danger">Please log in to edit your profile.</p></div>';
+    require_once 'footer.php';
+    exit;
 }
-        echo '</div>';
-        echo '<input type="file" class="form-control-file" id="profile_picture" name="profile_picture">';
-        echo '</div>';
-        
-        // Cover Picture
-        echo '<div class="form-group">';
-        echo '<label for="cover_picture">Cover Picture:</label>';
-        echo '<div class="cover-picture-container">';
-        if (!empty($currentCoverPicture)) {
-            echo '<img src="../uploads/cover_pictures/' . htmlspecialchars($currentCoverPicture) . '" alt="Cover Picture" width="450" height="200">';
-        } else {
-            echo '<img src="../uploads/cover_pictures/default_cover.jpg" alt="Default Cover Picture">';
-        }
-        echo '</div>';
-        echo '<input type="file" class="form-control-file" id="cover_picture" name="cover_picture">';
-        echo '</div>';
-        
-        // Other fields
-        echo '<div class="form-group">';
-        echo '<label for="username">Username:</label>';
-        echo '<input type="text" class="form-control" id="username" name="username" value="' . htmlspecialchars($currentUsername) . '">';
-        echo '</div>';
-        echo '<div class="form-group">';
-        echo '<label for="email">Email:</label>';
-        echo '<input type="email" class="form-control" id="email" name="email" value="' . htmlspecialchars($currentEmail) . '">';
-        echo '</div>';
-        echo '<div class="form-group">';
-        echo '<label for="age">Age:</label>';
-        echo '<input type="text" class="form-control" id="age" name="age" value="' . htmlspecialchars($currentAge) . '">';
-        echo '</div>';
-        echo '<div class="form-group">';
-        echo '<label for="gender">Gender:</label>';
-        echo '<select class="form-control" id="gender" name="gender">';
-        echo '<option value="female" ' . ($currentGender === 'female' ? 'selected' : '') . '>Female</option>';
-        echo '<option value="male" ' . ($currentGender === 'male' ? 'selected' : '') . '>Male</option>';
-        echo '</select>';
-        echo '</div>';
-        echo '<div class="form-group">';
-        echo '<label for="location">Location:</label>';
-        echo '<input type="text" class="form-control" id="location" name="location" value="' . htmlspecialchars($currentLocation) . '">';
-        echo '</div>';
-        echo '<div class="form-group">';
-        echo '<label for="description">Bio (500 characters max):</label>';
-        echo '<textarea class="form-control" id="bio" name="bio" rows="5" maxlength="500">' . htmlspecialchars($currentBio) . '</textarea>';
-        echo '</div>';
-        echo '<button type="submit" class="btn btn-primary">Save Changes</button>';
-        echo '</form>';
-        echo '</div>';
+
+$userId = (int) $_SESSION['user_id'];
+
+function loadUser($conn, $userId)
+{
+    $stmt = $conn->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $data = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $data;
+}
+
+$userData = loadUser($conn, $userId);
+if (!$userData) {
+    echo '<div class="container mt-5"><p class="alert alert-danger">User not found.</p></div>';
+    require_once 'footer.php';
+    exit;
+}
+
+$notice = '';
+$isError = false;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+
+    $newUsername = trim((string) ($_POST['username'] ?? ''));
+    $newEmail = trim((string) ($_POST['email'] ?? ''));
+    $newAge = trim((string) ($_POST['age'] ?? ''));
+    $newGender = (string) ($_POST['gender'] ?? '');
+    $newLocation = trim((string) ($_POST['location'] ?? ''));
+    $newBio = trim((string) ($_POST['bio'] ?? ''));
+
+    if ($newUsername === '' || !filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+        $notice = 'Enter a username and a valid email.';
+        $isError = true;
+    } elseif (strlen($newBio) > 500) {
+        $notice = 'Bio must be 500 characters or fewer.';
+        $isError = true;
     } else {
-        echo '<div class="container mt-5">';
-        echo '<p class="alert alert-danger">User not found.</p>';
-        echo '</div>';
-    }
-} else {
-    echo '<div class="container mt-5">';
-    echo '<p class="alert alert-danger">Please log in to edit your profile.</p>';
-    echo '</div>';
-}
+        $newProfilePicture = $userData['profile_picture'];
+        $newCoverPicture = $userData['cover_picture'];
 
-// Function to generate a random 10-digit file name
-function generateFileName($directory, $originalFileName) {
-    $extension = pathinfo($originalFileName, PATHINFO_EXTENSION);
-    $randomFileName = rand(10000, 99999) . '_' . rand(10000, 99999) . '.' . $extension;
-    while (file_exists($directory . $randomFileName)) {
-        $randomFileName = rand(10000, 99999) . '_' . rand(10000, 99999) . '.' . $extension;
+        if (!empty($_FILES['profile_picture']['name'])) {
+            $stored = store_image($_FILES['profile_picture'], __DIR__ . '/uploads');
+            if ($stored === null) {
+                $notice = 'Profile picture rejected: only JPG, PNG, WebP or GIF up to 5 MB.';
+                $isError = true;
+            } else {
+                $newProfilePicture = $stored;
+            }
+        }
+
+        if (!empty($_FILES['cover_picture']['name']) && !$isError) {
+            $stored = store_image($_FILES['cover_picture'], __DIR__ . '/uploads/cover_pictures');
+            if ($stored === null) {
+                $notice = 'Cover picture rejected: only JPG, PNG, WebP or GIF up to 5 MB.';
+                $isError = true;
+            } else {
+                $newCoverPicture = $stored;
+            }
+        }
+
+        if (!$isError) {
+            $stmt = $conn->prepare(
+                'UPDATE users SET username = ?, email = ?, age = ?, gender = ?, location = ?,
+                 bio = ?, profile_picture = ?, cover_picture = ? WHERE id = ?'
+            );
+            $stmt->bind_param(
+                'ssssssssi',
+                $newUsername,
+                $newEmail,
+                $newAge,
+                $newGender,
+                $newLocation,
+                $newBio,
+                $newProfilePicture,
+                $newCoverPicture,
+                $userId
+            );
+
+            if ($stmt->execute()) {
+                $stmt->close();
+                $_SESSION['username'] = $newUsername;
+                redirect('../user/' . rawurlencode($newUsername));
+            }
+            $stmt->close();
+            $notice = 'Error updating profile.';
+            $isError = true;
+        }
     }
-    return $randomFileName;
+
+    $userData = loadUser($conn, $userId);
 }
-echo '<div class="container mt-5">';
-echo '</div>';
-require_once 'footer.php'; // Include your footer template
 ?>
+
+<div class="container mt-5">
+    <h2>Edit Profile</h2>
+
+    <?php if ($notice !== ''): ?>
+        <div class="alert <?php echo $isError ? 'alert-danger' : 'alert-info'; ?>">
+            <?php echo e($notice); ?>
+        </div>
+    <?php endif; ?>
+
+    <form method="POST" enctype="multipart/form-data">
+        <?php echo csrf_field(); ?>
+
+        <div class="form-group">
+            <label for="profile_picture">Profile Picture:</label>
+            <div class="profile-picture-container">
+                <?php if (!empty($userData['profile_picture'])): ?>
+                    <img src="../uploads/<?php echo e($userData['profile_picture']); ?>" alt="Profile Picture" width="200" height="200">
+                <?php else: ?>
+                    <img src="../uploads/default_avatar.png" alt="Default Profile Picture" width="200" height="200">
+                <?php endif; ?>
+            </div>
+            <input type="file" class="form-control-file" id="profile_picture" name="profile_picture" accept="image/*">
+        </div>
+
+        <div class="form-group">
+            <label for="cover_picture">Cover Picture:</label>
+            <div class="cover-picture-container">
+                <?php if (!empty($userData['cover_picture'])): ?>
+                    <img src="../uploads/cover_pictures/<?php echo e($userData['cover_picture']); ?>" alt="Cover Picture" width="450" height="200">
+                <?php else: ?>
+                    <img src="../uploads/cover_pictures/default_cover.jpg" alt="Default Cover Picture">
+                <?php endif; ?>
+            </div>
+            <input type="file" class="form-control-file" id="cover_picture" name="cover_picture" accept="image/*">
+        </div>
+
+        <div class="form-group">
+            <label for="username">Username:</label>
+            <input type="text" class="form-control" id="username" name="username" value="<?php echo e($userData['username']); ?>">
+        </div>
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" class="form-control" id="email" name="email" value="<?php echo e($userData['email']); ?>">
+        </div>
+        <div class="form-group">
+            <label for="age">Age:</label>
+            <input type="text" class="form-control" id="age" name="age" value="<?php echo e($userData['age']); ?>">
+        </div>
+        <div class="form-group">
+            <label for="gender">Gender:</label>
+            <select class="form-control" id="gender" name="gender">
+                <option value="female" <?php echo $userData['gender'] === 'female' ? 'selected' : ''; ?>>Female</option>
+                <option value="male" <?php echo $userData['gender'] === 'male' ? 'selected' : ''; ?>>Male</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="location">Location:</label>
+            <input type="text" class="form-control" id="location" name="location" value="<?php echo e($userData['location']); ?>">
+        </div>
+        <div class="form-group">
+            <label for="bio">Bio (500 characters max):</label>
+            <textarea class="form-control" id="bio" name="bio" rows="5" maxlength="500"><?php echo e($userData['bio']); ?></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+</div>
+
+<?php require_once 'footer.php'; ?>

@@ -1,105 +1,82 @@
 <?php
-require_once 'header.php'; // Include your header template
-require_once 'config.php'; // Include your database configuration
+require_once 'header.php';
 
-// Check if the user is logged in
-if (isset($_SESSION['user_id'])) {
-    $user_id = $_SESSION['user_id'];
-    $user_query = "SELECT username, email FROM users WHERE id = $user_id";
-    $user_result = mysqli_query($conn, $user_query);
-    if ($user_result && mysqli_num_rows($user_result) > 0) {
-        $user_data = mysqli_fetch_assoc($user_result);
-        $username = $user_data['username'];
-        $email = $user_data['email'];
-    }
-}
-
+$row = null;
 if (isset($_GET['slug'])) {
-    $slug = mysqli_real_escape_string($conn, $_GET['slug']);
-
-    // Retrieve the post by slug
-    $query = "SELECT p.*, u.username AS author FROM posts p
-              INNER JOIN users u ON p.author_id = u.id
-              WHERE p.slug = '$slug'";
-    $result = mysqli_query($conn, $query);
-
-    if ($result && mysqli_num_rows($result) > 0) {
-        $row = mysqli_fetch_assoc($result);
-        $title = $row['title'];
-        $content = $row['content'];
-        $author = $row['author'];
-        $featured_image = $row['featured_image'];
-        $date = date('F j, Y', strtotime($row['created_at']));
-
-        // Output the post content
-        echo '<div class="container mt-5">';
-        echo '<h2>' . htmlspecialchars($title) . '</h2>';
-        echo '<p>By ' . htmlspecialchars($author) . '</p>';
-        echo '<p>on ' . $date . '</p>';
-        echo '<div class="mb-4"><img src="../' . htmlspecialchars($featured_image) . '" class="img-fluid" alt="Featured Image"></div>';
-        echo '<div>' . nl2br(htmlspecialchars($content)) . '</div>';
-        echo '</div>';
-    } else {
-        echo '<div class="container mt-5">';
-        echo '<p class="alert alert-danger">Post not found.</p>';
-        echo '</div>';
-    }
-} else {
-    echo '<div class="container mt-5">';
-    echo '<p class="alert alert-danger">Invalid request.</p>';
-    echo '</div>';
+    $slug = (string) $_GET['slug'];
+    $stmt = $conn->prepare(
+        'SELECT p.*, u.username AS author FROM posts p
+         INNER JOIN users u ON p.author_id = u.id
+         WHERE p.slug = ? LIMIT 1'
+    );
+    $stmt->bind_param('s', $slug);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
 }
 
-// Show the comment box if the user is logged in
-if (isset($username) && isset($email)) {
-    echo '<div class="container mt-5">';
-    echo '<div class="row">';
-    echo '<div class="col-md-8 mx-auto">';
-    echo "<h3>Leave a Comment</h3>";
+if (!$row) {
+    echo '<div class="container mt-5"><p class="alert alert-danger">Post not found.</p></div>';
+    require_once 'footer.php';
+    exit;
+}
+
+$username = $email = null;
+if (isset($_SESSION['user_id'])) {
+    $userId = (int) $_SESSION['user_id'];
+    $stmt = $conn->prepare('SELECT username, email FROM users WHERE id = ? LIMIT 1');
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $user = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if ($user) {
+        $username = $user['username'];
+        $email = $user['email'];
+    }
+}
+
+// Post body
+echo '<div class="container mt-5">';
+echo '<h2>' . e($row['title']) . '</h2>';
+echo '<p>By ' . e($row['author']) . '</p>';
+echo '<p>on ' . e(date('F j, Y', strtotime($row['created_at']))) . '</p>';
+if (!empty($row['featured_image'])) {
+    echo '<div class="mb-4"><img src="../' . e($row['featured_image']) . '" class="img-fluid" alt="Featured Image"></div>';
+}
+echo '<div>' . nl2br(e($row['content'])) . '</div>';
+echo '</div>';
+
+// Comment form for logged-in users
+if ($username !== null && $email !== null) {
+    echo '<div class="container mt-5"><div class="row"><div class="col-md-8 mx-auto">';
+    echo '<h3>Leave a Comment</h3>';
     echo "<form action='submit_comment.php' method='POST'>";
-    echo "<input type='hidden' name='post_id' value='" . $row['id'] . "'>";
-
-    echo "<div class='form-group'>";
-    echo "";
-    echo "<input type='hidden' name='name' class='form-control' value='$username'>";
-    echo "</div>";
-
-    echo "<div class='form-group'>";
-    echo "";
-    echo "<input type='hidden' name='email' class='form-control' value='$email' readonly>";
-    echo "</div>";
-
-    echo "<div class='form-group'>";
-    echo "<label>Comment:</label>";
-    echo "<textarea name='comment' class='form-control'></textarea>";
-    echo "</div>";
-
+    echo csrf_field();
+    echo "<input type='hidden' name='post_id' value='" . (int) $row['id'] . "'>";
+    echo "<input type='hidden' name='name' value='" . e($username) . "'>";
+    echo "<input type='hidden' name='email' value='" . e($email) . "'>";
+    echo "<div class='form-group'><label>Comment:</label>";
+    echo "<textarea name='comment' class='form-control' required></textarea></div>";
     echo "<button type='submit' class='btn btn-primary'>Submit</button>";
-    echo "</form>";
-    echo '</div>';
-    echo '</div>';
-    echo '</div>';
+    echo '</form></div></div></div>';
 }
 
-// Fetch and display comments
-$commentsQuery = "SELECT * FROM comments WHERE post_id = " . mysqli_real_escape_string($conn, $row['id']);
-$comments = mysqli_query($conn, $commentsQuery);
-
-if ($comments === false) {
-    // Handle the SQL error here
-    echo '<div class="container mt-5">';
-    echo '<p class="alert alert-danger">Error fetching comments: ' . mysqli_error($conn) . '</p>';
-    echo '</div>';
-} elseif (mysqli_num_rows($comments) > 0) {
-    echo '<div class="container mt-5">';
-    echo '<h3>Comments</h3>';
-    while ($comment = mysqli_fetch_assoc($comments)) {
+// Comments
+$stmt = $conn->prepare('SELECT * FROM comments WHERE post_id = ? ORDER BY created_at ASC');
+$stmt->bind_param('i', $row['id']);
+$stmt->execute();
+$comments = $stmt->get_result();
+if ($comments && $comments->num_rows > 0) {
+    echo '<div class="container mt-5"><h3>Comments</h3>';
+    while ($comment = $comments->fetch_assoc()) {
         echo '<div class="comment">';
-        echo "<p><a href='../user/{$comment['name']}'>" . htmlspecialchars($comment['name']) . "</a>: {$comment['content']}</p>";
-        echo "<p>On {$comment['created_at']}</p>";
+        echo "<p><a href='../user/" . e(rawurlencode($comment['name'])) . "'>" . e($comment['name']) . '</a>: '
+            . nl2br(e($comment['content'])) . '</p>';
+        echo '<p>On ' . e($comment['created_at']) . '</p>';
         echo '</div>';
     }
     echo '</div>';
 }
+$stmt->close();
 
 require_once 'footer.php';

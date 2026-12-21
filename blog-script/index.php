@@ -1,7 +1,5 @@
 <?php
-session_start(); // Start a PHP session
-require_once 'header.php'; // Include your header template
-require_once 'config.php'; // Include your database configuration
+require_once 'header.php';
 
 $query = "SELECT p.*, u.username AS author FROM posts p
           INNER JOIN users u ON p.author_id = u.id
@@ -9,7 +7,10 @@ $query = "SELECT p.*, u.username AS author FROM posts p
 $result = mysqli_query($conn, $query);
 
 if (!$result) {
-    die('Database query error: ' . mysqli_error($conn));
+    error_log('Post listing failed: ' . mysqli_error($conn));
+    echo '<div class="container mt-5"><p class="alert alert-danger">Could not load posts.</p></div>';
+    require_once 'footer.php';
+    exit;
 }
 echo '<div class="container mt-5">';
 echo '<h2>Recent Posts</h2>';
@@ -23,7 +24,7 @@ if ($result && mysqli_num_rows($result) > 0) {
 
         // Output the post as a Bootstrap card
         echo '<div class="card mb-4">';
-        echo '<img class="card-img-top post-featured-image" src="../' . $row['featured_image'] . '" alt="' . htmlspecialchars($row['title']) . '">';
+        echo '<img class="card-img-top post-featured-image" src="../' . e($row['featured_image']) . '" alt="' . e($row['title']) . '">';
 
         echo '<div class="card-body">';
         echo '<h5 class="card-title">' . htmlspecialchars($title) . '</h5>';

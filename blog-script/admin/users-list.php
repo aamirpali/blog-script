@@ -1,15 +1,14 @@
 <?php
 require_once 'include/header.php';
 require_once '../config.php';
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // Check if the user is not logged in, redirect to index.php
 
-if (!isset($_SESSION['user_id'])) {
+if (!isset($_SESSION['admin_id'])) {
     header('Location: index.php');
     exit();
 }
+?>
 
 <h2>Users List</h2>
 
@@ -34,12 +33,12 @@ if (!isset($_SESSION['user_id'])) {
             if ($result->num_rows > 0) {
                 while ($row = $result->fetch_assoc()) {
                     echo '<tr>';
-                    echo '<td>' . $row['username'] . '</td>';
-                    echo '<td>' . $row['email'] . '</td>';
-                    echo '<td>' . $row['location'] . '</td>';
+                    echo '<td>' . e($row['username']) . '</td>';
+                    echo '<td>' . e($row['email']) . '</td>';
+                    echo '<td>' . e($row['location']) . '</td>';
                     echo '<td>';
-                    echo '<a href="edit-user.php?id=' . $row['id'] . '" class="btn btn-primary btn-sm">Edit</a> ';
-                    echo '<a href="delete-user.php?id=' . $row['id'] . '" class="btn btn-danger btn-sm">Delete</a>';
+                    echo '<a href="edit-user.php?id=' . (int) $row['id'] . '" class="btn btn-primary btn-sm">Edit</a> ';
+                    echo '<a href="delete-user.php?id=' . (int) $row['id'] . '&csrf=' . e(csrf_token()) . '" class="btn btn-danger btn-sm">Delete</a>';
                     echo '</td>';
                     echo '</tr>';
                 }

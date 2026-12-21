@@ -1,6 +1,11 @@
 <?php
-session_start();
-require_once('../config.php');
+require_once __DIR__ . '/../../security.php';
+
+// Every admin page except the login page requires an admin session.
+$script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+if ($script !== 'index.php') {
+    require_admin();
+}
 ?>
 
 <!DOCTYPE html>
@@ -21,45 +26,20 @@ require_once('../config.php');
         <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navbarNav">
-        <?php
-        // Check if the user is logged in
-        $loggedIn = isset($_SESSION['user_id']); // Assuming you set a 'user_id' session variable upon successful login
-
-        if ($loggedIn) {
-            // If the user is logged in, show the navigation items for the logged-in user
-            echo '<ul class="navbar-nav mr-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="users-list.php">Users List</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="blogs.php">Blogs</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="settings.php">Settings</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="smm.php">SMM</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="design.php">Design</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="change-password.php">Change Password</a>
-                    </li>
-                <li class="nav-item">
-                        <a class="nav-link" href="logout.php">Logout</a>
-                    </li>
-                </ul>';
-        } else {
-            // If the user is not logged in, show the navigation items for the guest user
-            echo '<ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link" href="../index.php">Login</a>
-                    </li>
-                    
-                </ul>';
-        }
-        ?>
+        <?php if (is_admin()): ?>
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item"><a class="nav-link" href="users-list.php">Users List</a></li>
+                <li class="nav-item"><a class="nav-link" href="blogs.php">Blogs</a></li>
+                <li class="nav-item"><a class="nav-link" href="settings.php">Settings</a></li>
+                <li class="nav-item"><a class="nav-link" href="design.php">Design</a></li>
+                <li class="nav-item"><a class="nav-link" href="change-password.php">Change Password</a></li>
+                <li class="nav-item"><a class="nav-link" href="logout.php">Logout</a></li>
+            </ul>
+        <?php else: ?>
+            <ul class="navbar-nav">
+                <li class="nav-item"><a class="nav-link" href="index.php">Admin Login</a></li>
+            </ul>
+        <?php endif; ?>
     </div>
 </nav>
 

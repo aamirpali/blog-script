@@ -2,14 +2,6 @@
 
 include 'include/header.php';
 
-session_start();
-
-if (!isset($_SESSION['admin_username'])) {
-  // Redirect to login page
-  header('Location: index.php');
-  exit();
-}
-
 ?>
 
 <h2>Posts List</h2>
@@ -53,7 +45,7 @@ if ($result->num_rows > 0) {
     echo '<a href="edit-post.php?id=' . $row['id'] . '" class="btn btn-primary btn-sm">Edit</a> ';
     
     // Add delete button
-    echo '<a href="delete-post.php?id=' . $row['id'] . '" class="btn btn-danger btn-sm">Delete</a>';
+    echo '<a href="delete-post.php?id=' . (int) $row['id'] . '&csrf=' . e(csrf_token()) . '" class="btn btn-danger btn-sm">Delete</a>';
     
     echo '</td>';
     echo '</tr>';

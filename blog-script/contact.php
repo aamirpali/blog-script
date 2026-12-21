@@ -1,81 +1,84 @@
 <?php
-include 'header.php';
-require_once 'config.php';
+require_once 'header.php';
 
-// Function to verify reCAPTCHA
-function verifyRecaptcha($secretKey, $response) {
+function verifyRecaptcha($secretKey, $response)
+{
+    if ($secretKey === '' || $response === '') {
+        return false;
+    }
     $url = 'https://www.google.com/recaptcha/api/siteverify';
     $data = [
         'secret' => $secretKey,
         'response' => $response,
     ];
-
     $options = [
         'http' => [
             'header' => 'Content-type: application/x-www-form-urlencoded',
             'method' => 'POST',
             'content' => http_build_query($data),
+            'timeout' => 10,
         ],
     ];
-
     $context = stream_context_create($options);
-    $result = file_get_contents($url, false, $context);
-    return json_decode($result)->success;
+    $result = @file_get_contents($url, false, $context);
+    if ($result === false) {
+        return false;
+    }
+    return !empty(json_decode($result)->success);
 }
 
-// Initialize $recaptchaEnabled with a default value
 $recaptchaEnabled = 0;
+$recaptchaSiteKey = '';
+$recaptchaSecretKey = '';
 
-// Check settings to determine if reCAPTCHA should be used
-$settingsQuery = "SELECT recaptcha, recaptcha_site_key, recaptcha_secret_key FROM settings";
-$settingsResult = mysqli_query($conn, $settingsQuery);
-
-if ($settingsResult) {
-    $settings = mysqli_fetch_assoc($settingsResult);
-    $recaptchaEnabled = $settings['recaptcha'];
-    $recaptchaSiteKey = $settings['recaptcha_site_key'];
-    $recaptchaSecretKey = $settings['recaptcha_secret_key'];
+$settingsResult = $conn->query('SELECT recaptcha, recaptcha_site_key, recaptcha_secret_key FROM settings LIMIT 1');
+if ($settingsResult && ($settings = $settingsResult->fetch_assoc())) {
+    $recaptchaEnabled = (int) $settings['recaptcha'];
+    $recaptchaSiteKey = (string) $settings['recaptcha_site_key'];
+    $recaptchaSecretKey = (string) $settings['recaptcha_secret_key'];
 }
 
-// Check if form is submitted
+$notice = '';
+$isError = false;
+
 if (isset($_POST['submit'])) {
-    // Get form data
-    $name = $_POST['name'];
-    $email = $_POST['email'];
-    $message = $_POST['message'];
-    $recaptchaResponse = $_POST['g-recaptcha-response']; // reCAPTCHA response
+    verify_csrf();
 
-    if ($recaptchaEnabled == 1) {
-        // Check reCAPTCHA
-        if (verifyRecaptcha($recaptchaSecretKey, $recaptchaResponse)) {
-            // Insert feedback into database
-            $sql = "INSERT INTO feedback (name, email, message) VALUES ('$name', '$email', '$message')";
-            $result = mysqli_query($conn, $sql);
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $message = trim((string) ($_POST['message'] ?? ''));
 
-            if ($result) {
-                echo "Feedback submitted successfully!";
-            } else {
-                echo "Error submitting feedback.";
-            }
-        } else {
-            echo "reCAPTCHA verification failed. Please try again.";
-        }
+    if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $message === '') {
+        $notice = 'Please fill in a name, a valid email and a message.';
+        $isError = true;
+    } elseif ($recaptchaEnabled === 1 && !verifyRecaptcha($recaptchaSecretKey, (string) ($_POST['g-recaptcha-response'] ?? ''))) {
+        $notice = 'reCAPTCHA verification failed. Please try again.';
+        $isError = true;
     } else {
-        // Insert feedback into database without reCAPTCHA
-        $sql = "INSERT INTO feedback (name, email, message) VALUES ('$name', '$email', '$message')";
-        $result = mysqli_query($conn, $sql);
-
-        if ($result) {
-            echo "Feedback submitted successfully!";
+        $stmt = $conn->prepare('INSERT INTO feedback (name, email, message) VALUES (?, ?, ?)');
+        $stmt->bind_param('sss', $name, $email, $message);
+        if ($stmt->execute()) {
+            $notice = 'Feedback submitted successfully!';
         } else {
-            echo "Error submitting feedback.";
+            $notice = 'Error submitting feedback.';
+            $isError = true;
         }
+        $stmt->close();
     }
 }
 ?>
+
 <div class="container mt-5">
     <h2>Contact US</h2>
+
+    <?php if ($notice !== ''): ?>
+        <div class="alert <?php echo $isError ? 'alert-danger' : 'alert-success'; ?>">
+            <?php echo e($notice); ?>
+        </div>
+    <?php endif; ?>
+
     <form method="POST" action="">
+        <?php echo csrf_field(); ?>
         <div class="form-group">
             <label for="name">Name:</label>
             <input type="text" class="form-control" id="name" name="name" required>
@@ -88,12 +91,12 @@ if (isset($_POST['submit'])) {
             <label for="message">Message:</label>
             <textarea class="form-control" id="message" name="message" required></textarea>
         </div>
-        <?php if ($recaptchaEnabled == 1) { ?>
-            <!-- Display reCAPTCHA if enabled -->
-            <div class="g-recaptcha" data-sitekey="<?php echo $recaptchaSiteKey; ?>"></div>
-        <?php } ?>
+        <?php if ($recaptchaEnabled === 1): ?>
+            <div class="g-recaptcha" data-sitekey="<?php echo e($recaptchaSiteKey); ?>"></div>
+        <?php endif; ?>
         <button type="submit" name="submit" class="btn btn-primary">Submit</button>
     </form>
 </div>
+
 </body>
 </html>

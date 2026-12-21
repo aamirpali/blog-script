@@ -1,50 +1,30 @@
 <?php
+require_once __DIR__ . '/../security.php';
+require_admin();
 
-// Include config file and header
-include '../config.php';
-include 'include/header.php'; 
+$id = (int) ($_GET['id'] ?? 0);
+$token = (string) ($_GET['csrf'] ?? '');
 
-// Check if delete button clicked
-if(isset($_GET['id'])) {
-
-  // Get post ID
-  $id = $_GET['id'];
-
-  // Delete post query
-  $sql = "DELETE FROM posts WHERE id=$id";
-
-  if ($conn->query($sql) === TRUE) {
-    
-    // Show success message
-    $msg = "Post deleted successfully";
-    
-  } else {
-    // Show error message
-    $msg = "Error deleting post: " . $conn->error;
-  }
-
+if ($id > 0 && hash_equals(csrf_token(), $token)) {
+    $stmt = $conn->prepare('DELETE FROM posts WHERE id = ?');
+    if ($stmt) {
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $stmt->close();
+        $msg = 'Post deleted successfully';
+    } else {
+        $msg = 'Could not delete the post.';
+    }
+} else {
+    $msg = 'Invalid or expired request.';
 }
 
+require_once 'include/header.php';
 ?>
-
-<!-- Show message -->
 <div class="col-md-12">
-  <?php if(isset($msg)) { ?>
-    <p><?=$msg?></p>
-  <?php } ?>
+    <p><?php echo e($msg ?? ''); ?></p>
 </div>
-
-<!-- Add back button -->
 <div class="col-md-12">
-  <a href="blogs.php" class="btn btn-secondary">Back to Posts</a>
+    <a href="blogs.php" class="btn btn-secondary">Back to Posts</a>
 </div>
-
-<?php
-
-// Close connection
-$conn->close(); 
-
-// Include footer
-include 'include/footer.php';
-
-?>
+<?php require_once 'include/footer.php'; ?>

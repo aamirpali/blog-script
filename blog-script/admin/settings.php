@@ -1,146 +1,113 @@
 <?php
 require_once 'include/header.php';
-require_once '../config.php';
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
-// Check if the user is not logged in, redirect to index.php
-
-if (!isset($_SESSION['user_id'])) {
-    header('Location: index.php');
-    exit();
-}
-
-// Initialize variables to store form data
-$websiteName = '';
-$description = '';
-$keywords = '';
-$newsapiKey = '';
-$youtubeApiKey = '';
-$googleSearchApiKey = '';
-$onesignalAppId = '';
-$onesignalAppSecret = '';
-$recaptcha = '';
-$recaptcha_site_key = '';
-$recaptcha_secret_key = '';
+$fields = [
+    'website_name', 'description', 'keywords',
+    'newsapi_key', 'youtube_api_key', 'google_search_api_key',
+    'onesignal_app_id', 'onesignal_app_secret',
+    'recaptcha', 'recaptcha_site_key', 'recaptcha_secret_key',
+];
+$values = array_fill_keys($fields, '');
 $updateMessage = '';
 
-// Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Retrieve form data
-    $websiteName = $_POST['website_name'];
-    $description = $_POST['description'];
-    $keywords = $_POST['keywords'];
-    $newsapiKey = $_POST['newsapi_key'];
-    $youtubeApiKey = $_POST['youtube_api_key'];
-    $googleSearchApiKey = $_POST['google_search_api_key'];
-    $onesignalAppId = $_POST['onesignal_app_id'];
-    $onesignalAppSecret = $_POST['onesignal_app_secret'];
-    $recaptcha = $_POST['recaptcha'];
-    $recaptcha_site_key = $_POST['recaptcha_site_key'];
-    $recaptcha_secret_key = $_POST['recaptcha_secret_key'];
+    verify_csrf();
 
-    // Update settings in the database
-    $sql = "UPDATE settings SET
-        website_name = '$websiteName',
-        description = '$description',
-        keywords = '$keywords',
-        newsapi_key = '$newsapiKey',
-        youtube_api_key = '$youtubeApiKey',
-        google_search_api_key = '$googleSearchApiKey',
-        onesignal_app_id = '$onesignalAppId',
-        onesignal_app_secret = '$onesignalAppSecret',
-        recaptcha = '$recaptcha',
-        recaptcha_site_key = '$recaptcha_site_key',
-        recaptcha_secret_key = '$recaptcha_secret_key'
-        WHERE id = 1";
+    foreach ($fields as $field) {
+        $values[$field] = (string) ($_POST[$field] ?? '');
+    }
 
-    if ($conn->query($sql) === TRUE) {
-        $updateMessage = 'Settings updated successfully.';
-    } else {
-        $updateMessage = 'Error updating settings: ' . $conn->error;
+    $stmt = $conn->prepare(
+        'UPDATE settings SET website_name = ?, description = ?, keywords = ?,
+         newsapi_key = ?, youtube_api_key = ?, google_search_api_key = ?,
+         onesignal_app_id = ?, onesignal_app_secret = ?,
+         recaptcha = ?, recaptcha_site_key = ?, recaptcha_secret_key = ?
+         WHERE id = 1'
+    );
+    $stmt->bind_param(
+        'sssssssssss',
+        $values['website_name'],
+        $values['description'],
+        $values['keywords'],
+        $values['newsapi_key'],
+        $values['youtube_api_key'],
+        $values['google_search_api_key'],
+        $values['onesignal_app_id'],
+        $values['onesignal_app_secret'],
+        $values['recaptcha'],
+        $values['recaptcha_site_key'],
+        $values['recaptcha_secret_key']
+    );
+    $updateMessage = $stmt->execute() ? 'Settings updated successfully.' : 'Error updating settings.';
+    $stmt->close();
+}
+
+$result = $conn->query('SELECT * FROM settings WHERE id = 1');
+if ($result && ($row = $result->fetch_assoc())) {
+    foreach ($fields as $field) {
+        $values[$field] = (string) ($row[$field] ?? '');
     }
 }
-
-// Retrieve existing settings from the database
-$sql = "SELECT * FROM settings WHERE id = 1"; // Assuming you want to retrieve the first row
-$result = $conn->query($sql);
-
-if ($result->num_rows > 0) {
-    $row = $result->fetch_assoc();
-    $websiteName = $row['website_name'];
-    $description = $row['description'];
-    $keywords = $row['keywords'];
-    $newsapiKey = $row['newsapi_key'];
-    $youtubeApiKey = $row['youtube_api_key'];
-    $googleSearchApiKey = $row['google_search_api_key'];
-    $onesignalAppId = $row['onesignal_app_id'];
-    $onesignalAppSecret = $row['onesignal_app_secret'];
-    $recaptcha = $row['recaptcha'];
-    $recaptcha_site_key = $row['recaptcha_site_key'];
-    $recaptcha_secret_key = $row['recaptcha_secret_key'];
-}
-
-$conn->close();
 ?>
 
 <h2>Site Settings</h2>
 
-<?php if ($updateMessage !== '') : ?>
+<?php if ($updateMessage !== ''): ?>
     <div class="alert <?php echo strpos($updateMessage, 'Error') !== false ? 'alert-danger' : 'alert-success'; ?>">
-        <?php echo $updateMessage; ?>
+        <?php echo e($updateMessage); ?>
     </div>
 <?php endif; ?>
 
 <form method="POST">
+    <?php echo csrf_field(); ?>
     <div class="form-group">
         <label for="website_name">Website Name</label>
-        <input type="text" class="form-control" id="website_name" name="website_name" value="<?php echo $websiteName; ?>">
+        <input type="text" class="form-control" id="website_name" name="website_name" value="<?php echo e($values['website_name']); ?>">
     </div>
     <div class="form-group">
         <label for="description">Description</label>
-        <textarea class="form-control" id="description" name="description"><?php echo $description; ?></textarea>
+        <textarea class="form-control" id="description" name="description"><?php echo e($values['description']); ?></textarea>
     </div>
     <div class="form-group">
         <label for="keywords">Keywords</label>
-        <textarea class="form-control" id="keywords" name="keywords"><?php echo $keywords; ?></textarea>
+        <textarea class="form-control" id="keywords" name="keywords"><?php echo e($values['keywords']); ?></textarea>
     </div>
     <div class="form-group">
         <label for="newsapi_key">NewsAPI Key</label>
-        <input type="text" class="form-control" id="newsapi_key" name="newsapi_key" value="<?php echo $newsapiKey; ?>">
+        <input type="text" class="form-control" id="newsapi_key" name="newsapi_key" value="<?php echo e($values['newsapi_key']); ?>">
     </div>
     <div class="form-group">
         <label for="youtube_api_key">YouTube API Key</label>
-        <input type="text" class="form-control" id="youtube_api_key" name="youtube_api_key" value="<?php echo $youtubeApiKey; ?>">
+        <input type="text" class="form-control" id="youtube_api_key" name="youtube_api_key" value="<?php echo e($values['youtube_api_key']); ?>">
     </div>
     <div class="form-group">
         <label for="google_search_api_key">Google Search API Key</label>
-        <input type="text" class="form-control" id="google_search_api_key" name="google_search_api_key" value="<?php echo $googleSearchApiKey; ?>">
+        <input type="text" class="form-control" id="google_search_api_key" name="google_search_api_key" value="<?php echo e($values['google_search_api_key']); ?>">
     </div>
     <div class="form-group">
         <label for="onesignal_app_id">OneSignal App ID</label>
-        <input type="text" class="form-control" id="onesignal_app_id" name="onesignal_app_id" value="<?php echo $onesignalAppId; ?>">
+        <input type="text" class="form-control" id="onesignal_app_id" name="onesignal_app_id" value="<?php echo e($values['onesignal_app_id']); ?>">
     </div>
     <div class="form-group">
         <label for="onesignal_app_secret">OneSignal App Secret</label>
-        <input type="text" class="form-control" id="onesignal_app_secret" name="onesignal_app_secret" value="<?php echo $onesignalAppSecret; ?>">
+        <input type="text" class="form-control" id="onesignal_app_secret" name="onesignal_app_secret" value="<?php echo e($values['onesignal_app_secret']); ?>">
     </div>
     <div class="form-group">
-    <label for="recaptcha">Recaptcha Status</label>
-    <select class="form-control" id="recaptcha" name="recaptcha">
-        <option value="1" <?php if ($recaptcha == 1) echo 'selected'; ?>>Enable</option>
-        <option value="0" <?php if ($recaptcha == 0) echo 'selected'; ?>>Disable</option>
-    </select>
-</div>
+        <label for="recaptcha">Recaptcha Status</label>
+        <select class="form-control" id="recaptcha" name="recaptcha">
+            <option value="1" <?php if ($values['recaptcha'] == 1) echo 'selected'; ?>>Enable</option>
+            <option value="0" <?php if ($values['recaptcha'] == 0) echo 'selected'; ?>>Disable</option>
+        </select>
+    </div>
     <div class="form-group">
         <label for="recaptcha_site_key">Recaptcha Site Key</label>
-        <input type="text" class="form-control" id="recaptcha_site_key" name="recaptcha_site_key" value="<?php echo $recaptcha_site_key; ?>">
+        <input type="text" class="form-control" id="recaptcha_site_key" name="recaptcha_site_key" value="<?php echo e($values['recaptcha_site_key']); ?>">
     </div>
     <div class="form-group">
-        <label for="recaptcha_secret_key">Recaptcha Secret key</label>
-        <input type="text" class="form-control" id="recaptcha_secret_key" name="recaptcha_secret_key" value="<?php echo $recaptcha_secret_key; ?>">
+        <label for="recaptcha_secret_key">Recaptcha Secret Key</label>
+        <input type="text" class="form-control" id="recaptcha_secret_key" name="recaptcha_secret_key" value="<?php echo e($values['recaptcha_secret_key']); ?>">
     </div>
     <button type="submit" class="btn btn-primary">Update Settings</button>
 </form>
 
-<?php include 'include/footer.php'; ?>
+<?php require_once 'include/footer.php'; ?>
