@@ -3,7 +3,7 @@
  * Plugin Name: Related Posts
  * Description: Shows up to three related posts after each post (same category, otherwise latest).
  * Version: 1.0
- * Author: LocalPal
+ * Author: Ameer Baksh
  */
 
 add_action('head_end', static function (): void {

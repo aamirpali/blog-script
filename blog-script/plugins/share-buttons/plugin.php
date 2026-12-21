@@ -3,7 +3,7 @@
  * Plugin Name: Share Buttons
  * Description: Adds share links (X, Facebook, WhatsApp, copy) after each post.
  * Version: 1.0
- * Author: LocalPal
+ * Author: Ameer Baksh
  */
 
 add_action('head_end', static function (): void {

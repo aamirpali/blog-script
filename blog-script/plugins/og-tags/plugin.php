@@ -3,7 +3,7 @@
  * Plugin Name: Open Graph Tags
  * Description: Adds Open Graph and Twitter card meta tags to post pages.
  * Version: 1.0
- * Author: LocalPal
+ * Author: Ameer Baksh
  */
 
 add_action('head_end', static function (): void {

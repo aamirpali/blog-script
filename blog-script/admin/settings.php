@@ -66,13 +66,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!in_array($theme, ['paper', 'midnight', 'sepia', 'forest'], true)) {
                 $theme = 'paper';
             }
-            $layout = (string) ($_POST['layout'] ?? 'list');
-            if (!in_array($layout, ['list', 'cards', 'feed', 'magazine'], true)) {
-                $layout = 'list';
-            }
-            $stmt = $conn->prepare('UPDATE settings SET theme = ?, layout = ? WHERE id = 1');
-            $stmt->bind_param('ss', $theme, $layout);
-            $message = $stmt->execute() ? 'Theme and layout saved.' : 'Could not save the theme.';
+            $stmt = $conn->prepare('UPDATE settings SET theme = ? WHERE id = 1');
+            $stmt->bind_param('s', $theme);
+            $message = $stmt->execute() ? 'Theme saved.' : 'Could not save the theme.';
             $stmt->close();
             $tab = 'appearance';
             break;
@@ -158,44 +154,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php
                 $current = (string) ($row['theme'] ?? 'paper');
                 $themes = [
-                    'paper' => ['Paper', '#f6f3ec', '#191714'],
-                    'midnight' => ['Midnight', '#0f1113', '#f1efe9'],
-                    'sepia' => ['Sepia', '#f0e7d3', '#3b2f22'],
-                    'forest' => ['Forest', '#eef2ea', '#1d2a20'],
+                    'paper' => ['Paper', 'Editorial list', '#f6f3ec', '#191714'],
+                    'midnight' => ['Midnight', 'Card grid, dark', '#0f1113', '#f1efe9'],
+                    'sepia' => ['Sepia', 'Social feed, warm', '#f0e7d3', '#3b2f22'],
+                    'forest' => ['Forest', 'Magazine, green', '#eef2ea', '#1d2a20'],
                 ];
                 ?>
-                <p class="text-muted">Choose how the public site looks. The admin panel keeps its own style.</p>
-                <?php foreach ($themes as $key => [$label, $bg, $fg]): ?>
+                <p class="text-muted">Each theme includes its colors, layout and page styles (home, post, comments, header, footer). The admin panel keeps its own style.</p>
+                <?php foreach ($themes as $key => [$label, $look, $bg, $fg]): ?>
                     <label class="d-flex align-items-center gap-3 border rounded p-3 mb-2"
                            style="cursor:pointer;<?php echo $current === $key ? 'border-color:#0d6efd!important;background:#f8f9fa' : ''; ?>">
                         <input type="radio" name="theme" value="<?php echo e($key); ?>" <?php echo $current === $key ? 'checked' : ''; ?>>
                         <span style="width:38px;height:38px;border-radius:4px;border:1px solid #ccc;display:inline-flex;align-items:center;justify-content:center;font-weight:700;background:<?php echo e($bg); ?>;color:<?php echo e($fg); ?>">Aa</span>
                         <span>
                             <strong><?php echo e($label); ?></strong><br>
-                            <small class="text-muted"><?php echo e($bg); ?> / <?php echo e($fg); ?></small>
-                        </span>
-                    </label>
-                <?php endforeach; ?>
-
-                <hr class="my-4">
-
-                <?php
-                $currentLayout = (string) ($row['layout'] ?? 'list');
-                $layouts = [
-                    'list' => ['Editorial list', 'Image on the right, hairline separators.'],
-                    'cards' => ['Card grid', 'WordPress-style cards with the image on top.'],
-                    'feed' => ['Social feed', 'Facebook-style centered column of cards.'],
-                    'magazine' => ['Magazine', 'Large hero post plus a two-column grid.'],
-                ];
-                ?>
-                <p class="text-muted mb-2">Layout</p>
-                <?php foreach ($layouts as $key => [$label, $hint]): ?>
-                    <label class="d-flex align-items-center gap-3 border rounded p-3 mb-2"
-                           style="cursor:pointer;<?php echo $currentLayout === $key ? 'border-color:#0d6efd!important;background:#f8f9fa' : ''; ?>">
-                        <input type="radio" name="layout" value="<?php echo e($key); ?>" <?php echo $currentLayout === $key ? 'checked' : ''; ?>>
-                        <span>
-                            <strong><?php echo e($label); ?></strong><br>
-                            <small class="text-muted"><?php echo e($hint); ?></small>
+                            <small class="text-muted"><?php echo e($look); ?> · <?php echo e($bg); ?> / <?php echo e($fg); ?></small>
                         </span>
                     </label>
                 <?php endforeach; ?>

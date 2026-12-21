@@ -3,7 +3,7 @@
  * Plugin Name: Reading Progress
  * Description: Adds a thin progress bar at the top of the page while reading a post.
  * Version: 1.0
- * Author: LocalPal
+ * Author: Ameer Baksh
  */
 
 add_action('head_end', static function (): void {

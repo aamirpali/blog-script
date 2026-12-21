@@ -3,7 +3,7 @@
  * Plugin Name: Reading Time
  * Description: Shows the estimated reading time under each post title.
  * Version: 1.0
- * Author: LocalPal
+ * Author: Ameer Baksh
  */
 
 add_action('before_post_content', static function (array $post): void {
