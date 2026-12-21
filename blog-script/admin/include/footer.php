@@ -1,5 +1,9 @@
-<div class="footer">
-        <div class="container">
-            Made with love ❤️ by <a href="https://ameerbaksh.cloud" target="_blank">Ameer Baksh</a> from India 🇮🇳
-        </div>
+<?php if (is_admin()): ?>
+        </main>
     </div>
+</div>
+<?php else: ?>
+</div>
+<?php endif; ?>
+</body>
+</html>
