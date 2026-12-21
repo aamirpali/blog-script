@@ -37,7 +37,7 @@ function render_head(string $title, string $description = ''): void
     <link rel="stylesheet" href="theme.css?v=<?php echo (int) @filemtime(__DIR__ . '/theme.css'); ?>">
     <link rel="stylesheet" href="themes/<?php echo e($themeName); ?>.css?v=<?php echo (int) @filemtime($themeFile); ?>">
 </head>
-<body>
+<body class="<?php echo e(body_class()); ?>">
 <?php
 }
 
@@ -113,4 +113,10 @@ function render_post_card(array $post): void
     <?php endif; ?>
 </article>
 <?php
+}
+
+function body_class(): string
+{
+    $layout = preg_replace('/[^a-z0-9_-]/i', '', (string) (site_settings()['layout'] ?? 'list')) ?: 'list';
+    return 'layout-' . $layout;
 }

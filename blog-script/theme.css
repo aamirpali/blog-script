@@ -274,3 +274,73 @@ h3 { font-size: 20px; }
     main { padding: 34px 0 56px; }
     .form-card { padding: 22px; }
 }
+
+/* ---------- layout variants (selected in Settings > Appearance) ---------- */
+
+/* Cards: WordPress-style grid with the image on top */
+.layout-cards .post-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 26px;
+    border-top: 0;
+}
+.layout-cards .post-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.layout-cards .post-item > div { padding: 18px 18px 20px; }
+.layout-cards .post-item > a { order: -1; }
+.layout-cards .post-item img { aspect-ratio: 16 / 9; }
+.layout-cards .post-item h2 { font-size: 22px; }
+
+/* Feed: Facebook-style centered column of cards */
+.layout-feed .post-list {
+    max-width: 640px;
+    margin: 0 auto;
+    border-top: 0;
+}
+.layout-feed .post-item {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 18px;
+}
+.layout-feed .post-item > a { order: -1; }
+.layout-feed .post-item img { aspect-ratio: 16 / 9; border-radius: 6px; }
+.layout-feed .post-item h2 { font-size: 24px; }
+.layout-feed .meta { text-transform: none; letter-spacing: 0; font-size: 12px; }
+
+/* Magazine: hero post + two-column grid */
+.layout-magazine .post-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+    border-top: 0;
+}
+.layout-magazine .post-item {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 0 22px;
+    border-bottom: 1px solid var(--line);
+    align-items: stretch;
+}
+.layout-magazine .post-item > a { order: -1; }
+.layout-magazine .post-item:first-child { grid-column: 1 / -1; }
+.layout-magazine .post-item:first-child h2 { font-size: clamp(30px, 4vw, 42px); }
+.layout-magazine .post-item:first-child img { aspect-ratio: 21 / 9; }
+
+@media (max-width: 720px) {
+    .layout-magazine .post-list { grid-template-columns: 1fr; }
+    .layout-cards .post-list { grid-template-columns: 1fr; }
+}

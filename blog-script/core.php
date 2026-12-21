@@ -95,7 +95,12 @@ function asset_url(?string $path): string
 
 function excerpt(string $content, int $length = 150): string
 {
-    $plain = trim(preg_replace('/\s+/u', ' ', strip_tags($content)) ?? '');
+    // Drop markdown syntax so excerpts read as plain prose.
+    $plain = preg_replace('/!\[([^\]]*)\]\([^)]*\)/u', '$1', $content) ?? $content;
+    $plain = preg_replace('/\[([^\]]*)\]\([^)]*\)/u', '$1', $plain) ?? $plain;
+    $plain = preg_replace('/```[a-zA-Z0-9_-]*/u', ' ', $plain) ?? $plain;
+    $plain = preg_replace('/[#>*_`~]+/u', ' ', $plain) ?? $plain;
+    $plain = trim(preg_replace('/\s+/u', ' ', strip_tags($plain)) ?? '');
     if (mb_strlen($plain) <= $length) {
         return $plain;
     }

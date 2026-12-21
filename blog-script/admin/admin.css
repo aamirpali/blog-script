@@ -90,3 +90,28 @@
     .admin-sidebar-foot { margin: 0; flex-direction: row; border: 0; padding: 0; }
     .admin-content { padding: 18px 14px 40px; }
 }
+
+/* ---------- smooth interactions ---------- */
+.admin-nav a,
+.admin-sidebar-foot a,
+.admin-content a,
+.btn { transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+
+.admin-content .card { transition: box-shadow .18s ease, transform .18s ease; }
+.admin-content .card:hover { box-shadow: 0 8px 24px rgba(16, 21, 28, .08); transform: translateY(-1px); }
+
+.stat-card { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.stat-card:hover { border-color: #c9d0d9; box-shadow: 0 8px 22px rgba(16, 21, 28, .07); transform: translateY(-1px); }
+
+.btn-primary { background: var(--admin-accent); border-color: var(--admin-accent); }
+.btn-primary:hover, .btn-primary:focus { background: #0b574b; border-color: #0b574b; }
+
+.admin-content table tbody tr { transition: background .12s ease; }
+.admin-content table tbody tr:hover { background: #f9fafb; }
+
+.admin-content :focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+
+.admin-content { animation: admin-in .25s ease-out; }
+@keyframes admin-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.admin-nav a.is-active { box-shadow: inset 3px 0 0 var(--admin-accent); }

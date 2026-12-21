@@ -154,7 +154,8 @@ CREATE TABLE `settings` (
   `recaptcha` enum('0','1') NOT NULL DEFAULT '0',
   `recaptcha_site_key` varchar(110) NOT NULL,
   `recaptcha_secret_key` varchar(100) NOT NULL,
-  `theme` varchar(40) NOT NULL DEFAULT 'paper'
+  `theme` varchar(40) NOT NULL DEFAULT 'paper',
+  `layout` varchar(20) NOT NULL DEFAULT 'list'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

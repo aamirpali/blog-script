@@ -66,9 +66,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!in_array($theme, ['paper', 'midnight', 'sepia', 'forest'], true)) {
                 $theme = 'paper';
             }
-            $stmt = $conn->prepare('UPDATE settings SET theme = ? WHERE id = 1');
-            $stmt->bind_param('s', $theme);
-            $message = $stmt->execute() ? 'Theme saved.' : 'Could not save the theme.';
+            $layout = (string) ($_POST['layout'] ?? 'list');
+            if (!in_array($layout, ['list', 'cards', 'feed', 'magazine'], true)) {
+                $layout = 'list';
+            }
+            $stmt = $conn->prepare('UPDATE settings SET theme = ?, layout = ? WHERE id = 1');
+            $stmt->bind_param('ss', $theme, $layout);
+            $message = $stmt->execute() ? 'Theme and layout saved.' : 'Could not save the theme.';
             $stmt->close();
             $tab = 'appearance';
             break;
@@ -169,6 +173,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <span>
                             <strong><?php echo e($label); ?></strong><br>
                             <small class="text-muted"><?php echo e($bg); ?> / <?php echo e($fg); ?></small>
+                        </span>
+                    </label>
+                <?php endforeach; ?>
+
+                <hr class="my-4">
+
+                <?php
+                $currentLayout = (string) ($row['layout'] ?? 'list');
+                $layouts = [
+                    'list' => ['Editorial list', 'Image on the right, hairline separators.'],
+                    'cards' => ['Card grid', 'WordPress-style cards with the image on top.'],
+                    'feed' => ['Social feed', 'Facebook-style centered column of cards.'],
+                    'magazine' => ['Magazine', 'Large hero post plus a two-column grid.'],
+                ];
+                ?>
+                <p class="text-muted mb-2">Layout</p>
+                <?php foreach ($layouts as $key => [$label, $hint]): ?>
+                    <label class="d-flex align-items-center gap-3 border rounded p-3 mb-2"
+                           style="cursor:pointer;<?php echo $currentLayout === $key ? 'border-color:#0d6efd!important;background:#f8f9fa' : ''; ?>">
+                        <input type="radio" name="layout" value="<?php echo e($key); ?>" <?php echo $currentLayout === $key ? 'checked' : ''; ?>>
+                        <span>
+                            <strong><?php echo e($label); ?></strong><br>
+                            <small class="text-muted"><?php echo e($hint); ?></small>
                         </span>
                     </label>
                 <?php endforeach; ?>
