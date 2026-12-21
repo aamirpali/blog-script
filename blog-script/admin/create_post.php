@@ -31,6 +31,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $content = (string) $_POST['content'];
         $slug = slugify($title);
         $authorId = (int) $_POST['author_id'];
+        $category = trim((string) ($_POST['category'] ?? 'General'));
+        if ($category === '') {
+            $category = 'General';
+        }
 
         $featuredImage = '';
         if (!empty($_FILES['featured_image']['name'])) {
@@ -46,9 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($error === '') {
             $stmt = $conn->prepare(
-                'INSERT INTO posts (title, content, featured_image, slug, author_id) VALUES (?, ?, ?, ?, ?)'
+                'INSERT INTO posts (title, content, featured_image, slug, author_id, category) VALUES (?, ?, ?, ?, ?, ?)'
             );
-            $stmt->bind_param('ssssi', $title, $content, $featuredImage, $slug, $authorId);
+            $stmt->bind_param('ssssis', $title, $content, $featuredImage, $slug, $authorId, $category);
             if ($stmt->execute()) {
                 $stmt->close();
                 redirect('blogs.php');
@@ -88,6 +92,10 @@ $usersList = getUsersList($conn);
         <div class="mb-3">
             <label for="content">Content:</label>
             <textarea name="content" id="content" rows="4" class="form-control" required></textarea>
+        </div>
+        <div class="mb-3">
+            <label for="category">Category:</label>
+            <input type="text" name="category" id="category" class="form-control" placeholder="Technology" value="General">
         </div>
         <div class="mb-3">
             <label for="author_id">Author:</label>

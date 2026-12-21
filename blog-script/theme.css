@@ -66,6 +66,14 @@ img { max-width: 100%; }
 .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; }
 .nav-links a { color: var(--muted); text-decoration: none; }
 .nav-links a:hover { color: var(--ink); }
+.nav-links .nav-btn {
+    padding: 8px 15px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--ink);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.nav-links .nav-btn:hover { border-color: var(--ink); }
 .nav-links .cta {
     background: var(--ink);
     color: var(--paper);
@@ -92,10 +100,30 @@ h3 { font-size: 20px; }
 
 .lede { max-width: 56ch; color: var(--muted); font-size: 17px; margin: 0 0 40px; }
 
-/* ---------- post list ---------- */
-.post-list { border-top: 1px solid var(--line); }
+/* ---------- category boxes ---------- */
+.topics { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 34px; }
 
-.post-item {
+.topic {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 2px;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.topic span { font-weight: 400; color: var(--muted); font-size: 12px; }
+.topic:hover { border-color: var(--ink); }
+.topic.is-active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.topic.is-active span { color: #cbc4b6; }
+
+/* ---------- post list ---------- */
+.post-list { border-top: 1px solid var(--line); }.post-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 260px;
     gap: 36px;

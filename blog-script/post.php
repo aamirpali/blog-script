@@ -50,6 +50,9 @@ render_header();
             <p class="meta">
                 <?php echo e(date('F j, Y', strtotime((string) $post['created_at']))); ?>
                 · <?php echo e((string) $post['author']); ?>
+                <?php if (!empty($post['category'])): ?>
+                    · <a href="index.php?category=<?php echo e(rawurlencode((string) $post['category'])); ?>"><?php echo e((string) $post['category']); ?></a>
+                <?php endif; ?>
             </p>
             <h1><?php echo e((string) $post['title']); ?></h1>
             <?php if ($cover !== ''): ?>

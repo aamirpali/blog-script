@@ -32,8 +32,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    $stmt = $conn->prepare('UPDATE posts SET title = ?, content = ?, featured_image = ? WHERE id = ?');
-    $stmt->bind_param('sssi', $title, $content, $featuredImage, $postId);
+    $stmt = $conn->prepare('UPDATE posts SET title = ?, content = ?, featured_image = ?, category = ? WHERE id = ?');
+    $category = trim((string) ($_POST['category'] ?? 'General'));
+    if ($category === '') {
+        $category = 'General';
+    }
+    $stmt->bind_param('ssssi', $title, $content, $featuredImage, $category, $postId);
     $message = $stmt->execute() ? 'Post updated successfully!' : 'Error updating post.';
     $stmt->close();
 }
@@ -70,6 +74,11 @@ if (!$row) {
         <div class="mb-3">
             <label for="content">Content:</label>
             <textarea name="content" id="content" class="form-control" rows="10"><?php echo e($row['content']); ?></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="category">Category:</label>
+            <input type="text" name="category" id="category" class="form-control" value="<?php echo e((string) ($row['category'] ?? 'General')); ?>">
         </div>
 
         <div class="mb-3">

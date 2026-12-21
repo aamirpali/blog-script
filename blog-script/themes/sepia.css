@@ -1,0 +1,17 @@
+/* Sepia: warm paper, brown ink. */
+:root {
+    --paper: #f0e7d3;
+    --card: #faf3e2;
+    --ink: #3b2f22;
+    --muted: #7c6b57;
+    --line: #d9c9ad;
+    --accent: #8a4b2a;
+    --accent-ink: #fff8ef;
+    --danger: #9c3325;
+}
+
+.field input,
+.field textarea,
+.field select { background: #fdf8ec; }
+.notice { background: #faf3e2; }
+.post-item img { background: #e3d5ba; }

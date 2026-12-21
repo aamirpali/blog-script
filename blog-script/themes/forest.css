@@ -1,0 +1,17 @@
+/* Forest: soft green paper, deep green ink. */
+:root {
+    --paper: #eef2ea;
+    --card: #f8faf5;
+    --ink: #1d2a20;
+    --muted: #5f6d60;
+    --line: #cfd8c8;
+    --accent: #2f6b46;
+    --accent-ink: #f2fff7;
+    --danger: #9c3325;
+}
+
+.field input,
+.field textarea,
+.field select { background: #fbfdf8; }
+.notice { background: #f8faf5; }
+.post-item img { background: #dde5d6; }

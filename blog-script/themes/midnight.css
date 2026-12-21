@@ -1,0 +1,21 @@
+/* Midnight: dark reading theme. */
+:root {
+    --paper: #0f1113;
+    --card: #171a1d;
+    --ink: #f1efe9;
+    --muted: #a7a196;
+    --line: #2b2f33;
+    --accent: #5fd3bd;
+    --accent-ink: #06201b;
+    --danger: #ff8a78;
+}
+
+.field input,
+.field textarea,
+.field select { background: #141719; color: var(--ink); }
+.notice { background: #171a1d; }
+.post-item img { background: #24282c; }
+.nav-links .cta { background: var(--ink); color: var(--paper); }
+.nav-links .cta:hover { background: #fff; color: #000; }
+.topic.is-active { background: var(--ink); color: var(--paper); }
+.topic.is-active span { color: #7d766a; }

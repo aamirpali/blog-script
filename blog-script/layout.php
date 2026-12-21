@@ -26,7 +26,16 @@ function render_head(string $title, string $description = ''): void
     <?php if ($favicon !== ''): ?>
         <link rel="icon" href="<?php echo e('../' . ltrim($favicon, '/')); ?>">
     <?php endif; ?>
-    <link rel="stylesheet" href="theme.css">
+    <?php
+    $themeName = preg_replace('/[^a-z0-9_-]/i', '', (string) (site_settings()['theme'] ?? 'paper')) ?: 'paper';
+    $themeFile = __DIR__ . '/themes/' . $themeName . '.css';
+    if (!is_file($themeFile)) {
+        $themeName = 'paper';
+        $themeFile = __DIR__ . '/themes/paper.css';
+    }
+    ?>
+    <link rel="stylesheet" href="theme.css?v=<?php echo (int) @filemtime(__DIR__ . '/theme.css'); ?>">
+    <link rel="stylesheet" href="themes/<?php echo e($themeName); ?>.css?v=<?php echo (int) @filemtime($themeFile); ?>">
 </head>
 <body>
 <?php
@@ -53,7 +62,7 @@ function render_header(): void
                     <a href="contact.php">Contact</a>
                     <a href="logout.php">Logout</a>
                 <?php else: ?>
-                    <a href="login.php">Login</a>
+                    <a class="nav-btn" href="login.php">Login</a>
                     <a class="cta" href="register.php">Register</a>
                 <?php endif; ?>
             </div>

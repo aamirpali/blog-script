@@ -123,7 +123,8 @@ CREATE TABLE `posts` (
   `content` text NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `featured_image` varchar(255) DEFAULT NULL,
-  `slug` varchar(255) NOT NULL
+  `slug` varchar(255) NOT NULL,
+  `category` varchar(80) NOT NULL DEFAULT 'General'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -152,7 +153,8 @@ CREATE TABLE `settings` (
   `onesignal_app_secret` varchar(100) NOT NULL,
   `recaptcha` enum('0','1') NOT NULL DEFAULT '0',
   `recaptcha_site_key` varchar(110) NOT NULL,
-  `recaptcha_secret_key` varchar(100) NOT NULL
+  `recaptcha_secret_key` varchar(100) NOT NULL,
+  `theme` varchar(40) NOT NULL DEFAULT 'paper'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
