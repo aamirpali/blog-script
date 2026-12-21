@@ -32,6 +32,7 @@ if (isset($_SESSION['user_id'])) {
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
     <title><?php echo e($settings['website_name'] ?? 'Blog'); ?></title>
     <meta name="description" content="<?php echo e($settings['description'] ?? ''); ?>">
     <meta name="keywords" content="<?php echo e($settings['keywords'] ?? ''); ?>">

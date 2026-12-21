@@ -11,6 +11,7 @@ if ($script !== 'index.php') {
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
     <title>Admin Panel</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- Bootstrap 5 -->
