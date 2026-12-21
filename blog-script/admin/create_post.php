@@ -103,8 +103,9 @@ $usersList = getUsersList($conn);
             <input type="text" name="title" id="title" class="form-control" required>
         </div>
         <div class="mb-3">
-            <label for="content">Content:</label>
-            <textarea name="content" id="content" rows="4" class="form-control" required></textarea>
+            <label>Content:</label>
+            <div id="content-editor"></div>
+            <textarea name="content" id="content" hidden></textarea>
         </div>
         <div class="mb-3">
             <label for="inline_image">Add image inside post (optional):</label>
@@ -133,5 +134,34 @@ $usersList = getUsersList($conn);
         </div>
     </form>
 </div>
+
+<link rel="stylesheet" href="vendor/toastui/toastui-editor.css">
+<script src="vendor/toastui/toastui-editor.js?v=2"></script>
+<script>
+(function () {
+    const input = document.getElementById('content');
+    const editor = new toastui.Editor({
+        el: document.getElementById('content-editor'),
+        height: '380px',
+        initialEditType: 'wysiwyg',
+        previewStyle: 'vertical',
+        hooks: {
+            addImageBlobHook: async (blob, callback) => {
+                const form = new FormData();
+                form.append('image', blob, 'image.' + ((blob.type.split('/')[1]) || 'jpg'));
+                try {
+                    const res = await fetch('upload_inline.php?csrf=<?php echo e(csrf_token()); ?>', { method: 'POST', body: form });
+                    if (!res.ok) { alert('Image upload failed'); return; }
+                    const data = await res.json();
+                    callback(data.url, 'image');
+                } catch (err) {
+                    alert('Image upload failed');
+                }
+            }
+        }
+    });
+    document.querySelector('form').addEventListener('submit', () => { input.value = editor.getMarkdown(); });
+})();
+</script>
 
 <?php require_once 'include/footer.php'; ?>

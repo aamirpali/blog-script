@@ -81,8 +81,9 @@ if (!$row) {
         </div>
 
         <div class="mb-3">
-            <label for="content">Content:</label>
-            <textarea name="content" id="content" class="form-control" rows="10"><?php echo e($row['content']); ?></textarea>
+            <label>Content:</label>
+            <div id="content-editor"></div>
+            <textarea name="content" id="content" hidden></textarea>
         </div>
 
         <div class="mb-3">
@@ -108,7 +109,34 @@ if (!$row) {
     </form>
 </div>
 
-<script src="https://cdn.tiny.cloud/1/pn2eewkqubpw7ilry9yckz45oeplbrzjlkj43ncdtgyo2rks/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
-<script>tinymce.init({ selector: '#content' });</script>
+<link rel="stylesheet" href="vendor/toastui/toastui-editor.css">
+<script src="vendor/toastui/toastui-editor.js?v=2"></script>
+<script>
+(function () {
+    const input = document.getElementById('content');
+    const editor = new toastui.Editor({
+        el: document.getElementById('content-editor'),
+        height: '420px',
+        initialEditType: 'wysiwyg',
+        previewStyle: 'vertical',
+        initialValue: <?php echo json_encode((string) $row['content'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
+        hooks: {
+            addImageBlobHook: async (blob, callback) => {
+                const form = new FormData();
+                form.append('image', blob, 'image.' + ((blob.type.split('/')[1]) || 'jpg'));
+                try {
+                    const res = await fetch('upload_inline.php?csrf=<?php echo e(csrf_token()); ?>', { method: 'POST', body: form });
+                    if (!res.ok) { alert('Image upload failed'); return; }
+                    const data = await res.json();
+                    callback(data.url, 'image');
+                } catch (err) {
+                    alert('Image upload failed');
+                }
+            }
+        }
+    });
+    document.querySelector('form').addEventListener('submit', () => { input.value = editor.getMarkdown(); });
+})();
+</script>
 
 <?php require_once 'include/footer.php'; ?>
