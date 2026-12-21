@@ -2,13 +2,26 @@
 /**
  * Database configuration.
  *
- * Credentials come from environment variables when present, so they do not
- * have to live in the repository. The fallbacks are the old placeholders.
+ * Real credentials live in config.local.php (git-ignored) or environment
+ * variables, so they do not have to be committed to the repository.
  */
-define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
-define('DB_USER', getenv('DB_USER') ?: 'database_username');
-define('DB_PASSWORD', getenv('DB_PASSWORD') ?: 'database_password');
-define('DB_NAME', getenv('DB_NAME') ?: 'database_name');
+$localConfig = __DIR__ . '/config.local.php';
+if (is_file($localConfig)) {
+    require_once $localConfig;
+}
+
+if (!defined('DB_HOST')) {
+    define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+}
+if (!defined('DB_USER')) {
+    define('DB_USER', getenv('DB_USER') ?: 'database_username');
+}
+if (!defined('DB_PASSWORD')) {
+    define('DB_PASSWORD', getenv('DB_PASSWORD') ?: 'database_password');
+}
+if (!defined('DB_NAME')) {
+    define('DB_NAME', getenv('DB_NAME') ?: 'database_name');
+}
 
 // Never let mysqli throw exceptions with raw SQL/driver details to the page.
 mysqli_report(MYSQLI_REPORT_OFF);
