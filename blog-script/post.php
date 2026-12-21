@@ -55,7 +55,7 @@ if ($username !== null && $email !== null) {
     echo "<input type='hidden' name='post_id' value='" . (int) $row['id'] . "'>";
     echo "<input type='hidden' name='name' value='" . e($username) . "'>";
     echo "<input type='hidden' name='email' value='" . e($email) . "'>";
-    echo "<div class='form-group'><label>Comment:</label>";
+    echo "<div class='mb-3'><label>Comment:</label>";
     echo "<textarea name='comment' class='form-control' required></textarea></div>";
     echo "<button type='submit' class='btn btn-primary'>Submit</button>";
     echo '</form></div></div></div>';

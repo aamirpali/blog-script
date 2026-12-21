@@ -60,50 +60,50 @@ if ($result && ($row = $result->fetch_assoc())) {
 
 <form method="POST">
     <?php echo csrf_field(); ?>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="website_name">Website Name</label>
         <input type="text" class="form-control" id="website_name" name="website_name" value="<?php echo e($values['website_name']); ?>">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="description">Description</label>
         <textarea class="form-control" id="description" name="description"><?php echo e($values['description']); ?></textarea>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="keywords">Keywords</label>
         <textarea class="form-control" id="keywords" name="keywords"><?php echo e($values['keywords']); ?></textarea>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="newsapi_key">NewsAPI Key</label>
         <input type="text" class="form-control" id="newsapi_key" name="newsapi_key" value="<?php echo e($values['newsapi_key']); ?>">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="youtube_api_key">YouTube API Key</label>
         <input type="text" class="form-control" id="youtube_api_key" name="youtube_api_key" value="<?php echo e($values['youtube_api_key']); ?>">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="google_search_api_key">Google Search API Key</label>
         <input type="text" class="form-control" id="google_search_api_key" name="google_search_api_key" value="<?php echo e($values['google_search_api_key']); ?>">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="onesignal_app_id">OneSignal App ID</label>
         <input type="text" class="form-control" id="onesignal_app_id" name="onesignal_app_id" value="<?php echo e($values['onesignal_app_id']); ?>">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="onesignal_app_secret">OneSignal App Secret</label>
         <input type="text" class="form-control" id="onesignal_app_secret" name="onesignal_app_secret" value="<?php echo e($values['onesignal_app_secret']); ?>">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="recaptcha">Recaptcha Status</label>
         <select class="form-control" id="recaptcha" name="recaptcha">
             <option value="1" <?php if ($values['recaptcha'] == 1) echo 'selected'; ?>>Enable</option>
             <option value="0" <?php if ($values['recaptcha'] == 0) echo 'selected'; ?>>Disable</option>
         </select>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="recaptcha_site_key">Recaptcha Site Key</label>
         <input type="text" class="form-control" id="recaptcha_site_key" name="recaptcha_site_key" value="<?php echo e($values['recaptcha_site_key']); ?>">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="recaptcha_secret_key">Recaptcha Secret Key</label>
         <input type="text" class="form-control" id="recaptcha_secret_key" name="recaptcha_secret_key" value="<?php echo e($values['recaptcha_secret_key']); ?>">
     </div>

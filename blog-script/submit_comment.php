@@ -1,5 +1,6 @@
 <?php
 require_once 'security.php';
+require_once __DIR__ . '/rate_limit.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);
@@ -7,6 +8,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 }
 
 verify_csrf();
+rate_limit_guard('comment', 10, 600);
 
 $postId = (int) ($_POST['post_id'] ?? 0);
 $name = trim((string) ($_POST['name'] ?? ''));

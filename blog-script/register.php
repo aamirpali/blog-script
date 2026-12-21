@@ -1,5 +1,6 @@
 <?php
 require_once 'header.php';
+require_once __DIR__ . '/rate_limit.php';
 
 $registrationError = '';
 $showRecaptcha = false;
@@ -7,6 +8,7 @@ $recaptchaSiteKey = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
+    rate_limit_guard('register', 5, 600);
 
     $username = trim((string) ($_POST['username'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
@@ -98,25 +100,25 @@ function verifyRecaptcha($secretKey, $response)
                 <?php endif; ?>
                 <form method="POST">
                     <?php echo csrf_field(); ?>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="username">Username:</label>
                         <input type="text" name="username" id="username" class="form-control" required>
                     </div>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="email">Email:</label>
                         <input type="email" name="email" id="email" class="form-control" required>
                     </div>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="password">Password (min 8 characters):</label>
                         <input type="password" name="password" id="password" class="form-control" minlength="8" required>
                     </div>
                     <?php if ($showRecaptcha): ?>
-                        <div class="form-group">
+                        <div class="mb-3">
                             <div class="g-recaptcha" data-sitekey="<?php echo e($recaptchaSiteKey); ?>"></div>
                         </div>
                     <?php endif; ?>
-                    <div class="form-group">
-                        <input type="submit" value="Register" class="btn btn-primary btn-block">
+                    <div class="mb-3">
+                        <input type="submit" value="Register" class="btn btn-primary w-100">
                     </div>
                 </form>
             </div>

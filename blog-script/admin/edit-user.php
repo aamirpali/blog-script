@@ -46,19 +46,19 @@ if (isset($_POST['update'])) {
 
 <form method="post">
     <?php echo csrf_field(); ?>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="username">Name:</label>
         <input type="text" class="form-control" id="username" name="username" value="<?php echo e($user['username']); ?>" required>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="age">Age:</label>
         <input type="number" class="form-control" id="age" name="age" value="<?php echo e($user['age']); ?>" required>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="email">Email:</label>
         <input type="email" class="form-control" id="email" name="email" value="<?php echo e($user['email']); ?>" required>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="location">City:</label>
         <input type="text" class="form-control" id="location" name="location" value="<?php echo e($user['location']); ?>" required>
     </div>

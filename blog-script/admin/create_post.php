@@ -81,15 +81,15 @@ $usersList = getUsersList($conn);
     <?php endif; ?>
     <form method="POST" enctype="multipart/form-data">
         <?php echo csrf_field(); ?>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="title">Title:</label>
             <input type="text" name="title" id="title" class="form-control" required>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="content">Content:</label>
             <textarea name="content" id="content" rows="4" class="form-control" required></textarea>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="author_id">Author:</label>
             <select name="author_id" id="author_id" class="form-control" required>
                 <option value="">Select an author</option>
@@ -98,11 +98,11 @@ $usersList = getUsersList($conn);
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="featured_image">Featured Image:</label>
             <input type="file" name="featured_image" id="featured_image" class="form-control-file" accept="image/*" required>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <input type="submit" value="Create Post" class="btn btn-primary">
         </div>
     </form>

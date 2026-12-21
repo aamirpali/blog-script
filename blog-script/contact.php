@@ -1,5 +1,6 @@
 <?php
 require_once 'header.php';
+require_once __DIR__ . '/rate_limit.php';
 
 function verifyRecaptcha($secretKey, $response)
 {
@@ -43,6 +44,7 @@ $isError = false;
 
 if (isset($_POST['submit'])) {
     verify_csrf();
+    rate_limit_guard('contact', 5, 600);
 
     $name = trim((string) ($_POST['name'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
@@ -79,15 +81,15 @@ if (isset($_POST['submit'])) {
 
     <form method="POST" action="">
         <?php echo csrf_field(); ?>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="name">Name:</label>
             <input type="text" class="form-control" id="name" name="name" required>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="email">Email:</label>
             <input type="email" class="form-control" id="email" name="email" required>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="message">Message:</label>
             <textarea class="form-control" id="message" name="message" required></textarea>
         </div>

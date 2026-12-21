@@ -46,15 +46,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
     <form method="post">
         <?php echo csrf_field(); ?>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="old_password">Old Password</label>
             <input type="password" class="form-control" id="old_password" name="old_password" required>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="new_password">New Password</label>
             <input type="password" class="form-control" id="new_password" name="new_password" required>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="confirm_password">Confirm New Password</label>
             <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
         </div>

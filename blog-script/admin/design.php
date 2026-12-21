@@ -54,7 +54,7 @@ $adsCode = $current['ads_code'] ?? '';
 
     <form method="POST" enctype="multipart/form-data">
         <?php echo csrf_field(); ?>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="logo">Change Logo:</label>
             <input type="file" name="logo" id="logo" accept="image/*">
             <span class="text-danger"><?php echo e($logoError); ?></span>
@@ -62,12 +62,12 @@ $adsCode = $current['ads_code'] ?? '';
                 <div><img src="<?php echo e($current['logo']); ?>" alt="Logo" style="max-height:48px"></div>
             <?php endif; ?>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="favicon">Change Favicon:</label>
             <input type="file" name="favicon" id="favicon" accept="image/*">
             <span class="text-danger"><?php echo e($faviconError); ?></span>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="ads_code">Custom Ads Code (HTML/JavaScript):</label>
             <textarea name="ads_code" id="ads_code" rows="6" class="form-control"><?php echo e($adsCode); ?></textarea>
             <small class="text-muted">This code is rendered on the site. Only paste code you trust.</small>

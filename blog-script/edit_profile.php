@@ -114,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form method="POST" enctype="multipart/form-data">
         <?php echo csrf_field(); ?>
 
-        <div class="form-group">
+        <div class="mb-3">
             <label for="profile_picture">Profile Picture:</label>
             <div class="profile-picture-container">
                 <?php if (!empty($userData['profile_picture'])): ?>
@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="file" class="form-control-file" id="profile_picture" name="profile_picture" accept="image/*">
         </div>
 
-        <div class="form-group">
+        <div class="mb-3">
             <label for="cover_picture">Cover Picture:</label>
             <div class="cover-picture-container">
                 <?php if (!empty($userData['cover_picture'])): ?>
@@ -138,30 +138,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="file" class="form-control-file" id="cover_picture" name="cover_picture" accept="image/*">
         </div>
 
-        <div class="form-group">
+        <div class="mb-3">
             <label for="username">Username:</label>
             <input type="text" class="form-control" id="username" name="username" value="<?php echo e($userData['username']); ?>">
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="email">Email:</label>
             <input type="email" class="form-control" id="email" name="email" value="<?php echo e($userData['email']); ?>">
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="age">Age:</label>
             <input type="text" class="form-control" id="age" name="age" value="<?php echo e($userData['age']); ?>">
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="gender">Gender:</label>
             <select class="form-control" id="gender" name="gender">
                 <option value="female" <?php echo $userData['gender'] === 'female' ? 'selected' : ''; ?>>Female</option>
                 <option value="male" <?php echo $userData['gender'] === 'male' ? 'selected' : ''; ?>>Male</option>
             </select>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="location">Location:</label>
             <input type="text" class="form-control" id="location" name="location" value="<?php echo e($userData['location']); ?>">
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="bio">Bio (500 characters max):</label>
             <textarea class="form-control" id="bio" name="bio" rows="5" maxlength="500"><?php echo e($userData['bio']); ?></textarea>
         </div>

@@ -62,17 +62,17 @@ if (!$row) {
         <?php echo csrf_field(); ?>
         <input type="hidden" name="post_id" value="<?php echo (int) $postId; ?>">
 
-        <div class="form-group">
+        <div class="mb-3">
             <label for="title">Title:</label>
             <input type="text" name="title" id="title" class="form-control" value="<?php echo e($row['title']); ?>" required>
         </div>
 
-        <div class="form-group">
+        <div class="mb-3">
             <label for="content">Content:</label>
             <textarea name="content" id="content" class="form-control" rows="10"><?php echo e($row['content']); ?></textarea>
         </div>
 
-        <div class="form-group">
+        <div class="mb-3">
             <label for="featured_image">Featured Image:</label>
             <input type="file" name="featured_image" id="featured_image" class="form-control-file" accept="image/*">
             <?php if (!empty($row['featured_image'])): ?>

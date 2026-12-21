@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../security.php';
+require_once __DIR__ . '/../rate_limit.php';
 
 if (is_admin()) {
     redirect('dashboard.php');
@@ -9,6 +10,7 @@ $loginError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
+    rate_limit_guard('admin_login', 6, 300);
 
     $username = trim((string) ($_POST['username'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
@@ -45,16 +47,16 @@ require_once 'include/header.php';
                 <?php endif; ?>
                 <form method="POST">
                     <?php echo csrf_field(); ?>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="username">Username:</label>
                         <input type="text" name="username" id="username" class="form-control" required>
                     </div>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="password">Password:</label>
                         <input type="password" name="password" id="password" class="form-control" required>
                     </div>
-                    <div class="form-group">
-                        <input type="submit" value="Login" class="btn btn-primary btn-block">
+                    <div class="mb-3">
+                        <input type="submit" value="Login" class="btn btn-primary w-100">
                     </div>
                 </form>
             </div>
