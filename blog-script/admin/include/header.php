@@ -16,6 +16,7 @@ $nav = [
     'users-list.php' => 'Users',
     'settings.php' => 'Settings',
     'design.php' => 'Design',
+    'plugins.php' => 'Plugins',
     'change-password.php' => 'Password',
 ];
 ?>

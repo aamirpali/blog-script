@@ -8,6 +8,8 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/content.php';
+require_once __DIR__ . '/hooks.php';
+require_once __DIR__ . '/plugins.php';
 
 function db(): mysqli
 {
@@ -106,3 +108,6 @@ function excerpt(string $content, int $length = 150): string
     }
     return rtrim(mb_substr($plain, 0, $length)) . '…';
 }
+
+// Load enabled plugins after every helper is defined.
+load_plugins();

@@ -58,7 +58,9 @@ render_header();
             <?php if ($cover !== ''): ?>
                 <img class="cover" src="<?php echo e($cover); ?>" alt="">
             <?php endif; ?>
+            <?php do_action('before_post_content', $post); ?>
             <div class="body"><?php echo render_content((string) $post['content']); ?></div>
+            <?php do_action('after_post_content', $post); ?>
         </article>
 
         <section class="comments">

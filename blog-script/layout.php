@@ -35,7 +35,7 @@ function render_head(string $title, string $description = ''): void
     }
     ?>
     <link rel="stylesheet" href="theme.css?v=<?php echo (int) @filemtime(__DIR__ . '/theme.css'); ?>">
-    <link rel="stylesheet" href="themes/<?php echo e($themeName); ?>.css?v=<?php echo (int) @filemtime($themeFile); ?>">
+    <link rel="stylesheet" href="themes/<?php echo e($themeName); ?>.css?v=<?php echo (int) @filemtime($themeFile); ?>"><?php do_action('head_end'); ?>
 </head>
 <body class="<?php echo e(body_class()); ?>">
 <?php
@@ -85,7 +85,7 @@ function render_footer(): void
             <a href="contact.php">Contact</a>
         </div>
     </div>
-</footer>
+</footer><?php do_action('footer'); ?>
 </body>
 </html>
 <?php
